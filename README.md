@@ -160,16 +160,33 @@ El repositorio trae `Dockerfile` y `railway.json` (healthcheck en `/salud`).
 ### Cuentas de prueba (una por rol)
 
 Con `CUENTAS_PRUEBA_PASSWORD`, en cada arranque el portal asegura una **Escuela de prueba (datos ficticios)**
-con un tutor, dos alumnos, dos casos (rojo y amarillo), una óptica ficticia con convenio y un pase vigente,
+con tres tutores, ocho alumnos, casos en cada etapa del seguimiento, una óptica ficticia con convenio,
 y estas cuentas, todas con esa contraseña (con el correo base `micorreo@gmail.com`):
 
 | Rol | Cuenta |
 |---|---|
 | Dirección (solo la escuela de prueba) | `micorreo+direccion@gmail.com` |
 | Enfermería (solo la escuela de prueba) | `micorreo+enfermeria@gmail.com` |
-| Tutor | `micorreo+tutor@gmail.com` |
+| Tutor (Alumno y Alumna De Prueba) | `micorreo+tutor@gmail.com` |
+| Tutor 2 (Mateo, Valeria y Andrés Prueba Vargas) | `micorreo+tutor2@gmail.com` |
 | Alumno | `micorreo+alumno@gmail.com` |
 | Especialista de la óptica de prueba | `micorreo+especialista@gmail.com` |
+
+Los casos de la escuela de prueba (todo ficticio):
+
+| Folio | Alumno | Semáforo | Estado | Qué permite probar |
+|---|---|---|---|---|
+| PRB-AAAA-0001 | Alumno De Prueba | Rojo | En seguimiento | Pase con QR vigente para el especialista |
+| PRB-AAAA-0002 | Alumna De Prueba | Amarillo | Abierto | Elegir clínica desde la cuenta del tutor |
+| PRB-AAAA-0003 | Mateo Prueba Vargas | Rojo | En seguimiento | Pase vigente y una cita solicitada por confirmar |
+| PRB-AAAA-0004 | Valeria Prueba Vargas | Amarillo | En seguimiento | Receta (PDF ficticio) pendiente en *Comprobantes* |
+| PRB-AAAA-0005 | Camila Prueba Salas | Rojo | Abierto | Tutor sin cuenta: Enfermería debe avisarle |
+| PRB-AAAA-0006 | Diego Prueba Salas | Amarillo | Cerrado | Línea de tiempo completa, atención con el pase QR |
+
+Además, Sofía Prueba Salas y Andrés Prueba Vargas tienen tamizaje verde (cuentan en los indicadores, sin caso).
+El tutor 3 (Jorge Prueba Salas) no tiene cuenta ni correo, así que nunca se le envía nada.
+Cada alumno se crea solo si su matrícula no existe, así que una base que ya tenía la escuela de prueba recibe
+los nuevos al reiniciar.
 
 Gmail y Outlook entregan los correos con `+algo` al buzón original, así que la recuperación de contraseña
 llega a quien las configuró. Dirección de prueba también activa la verificación en dos pasos (para Enfermería y el resto es opcional).
@@ -205,6 +222,7 @@ dotnet test
 | `AccesoGoogleTests.cs` | Vincular por correo verificado, reconocer por el id de Google, correo no verificado, sin cuenta, cuenta desactivada, una sola cuenta de Google por cuenta, vincular otro correo con sesión, quitar Google, avisos por correo y bitácora |
 | `CorreoTests.cs`, `CorreoBrevoTests.cs` | Envío por Resend y por Brevo: URL, llave, remitente, destinatario, asunto y HTML; elección del proveedor; errores y sin red; sin configurar no envía |
 | `CuentaControllerTests.cs` | El botón de Google aparece solo si está configurado; aviso al cancelar; sin configurar regresa al login |
+| `CuentasPruebaTests.cs` | Escuela de prueba: una cuenta por rol y un segundo tutor, casos en cada etapa, receta PDF ficticia y que dos arranques no dupliquen nada |
 | `CabecerasSeguridadTests.cs` | La CSP permite el formulario hacia `accounts.google.com` y sigue sin scripts de terceros ni iframes |
 | `ArchivosEstaticosTests.cs` | Caché de archivos estáticos y que el HTML no se comprima |
 | `RecuperacionPasswordTests.cs`, `LoginViewModelTests.cs` | Correo o celular, código por correo/SMS y validación del formulario de login |
