@@ -1,0 +1,37 @@
+@*
+    Logo de EYESOFTER dentro de los círculos concéntricos de la portada:
+    anillo exterior marino, anillo intermedio celeste y centro blanco con el logo.
+    Encima van, solo como adorno: un anillo de puntos y uno de guiones que giran lento,
+    una "mira" que late suave y cuatro líneas tipo circuito que se dibujan al cargar.
+    Todo el SVG es decorativo (aria-hidden); el texto alternativo lo da el <img>.
+
+    Uso:  <partial name="_LogoAnillos" />
+          Versión chica: envolverlo en <div class="logo-anillos-chico">…</div>
+    No declara un modelo a propósito: así se incluye desde cualquier vista
+    sin chocar con el modelo de la página.
+    Para cambiar el logo basta con reemplazar wwwroot/img/logo-eyesofter.png.
+*@
+<div class="logo-anillos">
+    <svg class="logo-anillos-svg" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+        @* Líneas tipo circuito: pathLength="1" permite animarlas con stroke-dasharray *@
+        <path class="circuito" pathLength="1" d="M120 20 V8 H150" />
+        <path class="circuito" pathLength="1" d="M220 120 H232 V92" />
+        <path class="circuito" pathLength="1" d="M120 220 V232 H90" />
+        <path class="circuito" pathLength="1" d="M20 120 H8 V148" />
+        <circle class="circuito-nodo" cx="150" cy="8" r="4" />
+        <circle class="circuito-nodo" cx="232" cy="92" r="4" />
+        <circle class="circuito-nodo" cx="90" cy="232" r="4" />
+        <circle class="circuito-nodo" cx="8" cy="148" r="4" />
+
+        @* Círculos concéntricos *@
+        <circle class="anillo-exterior" cx="120" cy="120" r="100" />
+        <circle class="anillo-puntos" cx="120" cy="120" r="91" />
+        <circle class="anillo-medio" cx="120" cy="120" r="82" />
+        <circle class="anillo-guiones" cx="120" cy="120" r="75" />
+        <circle class="anillo-centro" cx="120" cy="120" r="68" />
+        <circle class="mira" cx="120" cy="120" r="63" />
+    </svg>
+    @* width/height = medidas reales del PNG (1058×519): el navegador conoce la proporción
+       y reserva el espacio. El tamaño visible lo pone site.css (.logo-anillos-img). *@
+    <img class="logo-anillos-img" src="~/img/logo-eyesofter.png" alt="EYESOFTER" width="1058" height="519" />
+</div>
