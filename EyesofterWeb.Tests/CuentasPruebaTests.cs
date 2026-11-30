@@ -67,7 +67,10 @@ namespace EyesofterWeb.Tests
             // Lo que cada rol tiene por hacer:
             Assert.Single(await e.Db.Comprobantes.Where(c => c.Estado == EstadoComprobante.Pendiente).ToListAsync());   // Enfermería
             Assert.Single(await e.Db.Citas.Where(c => c.Estado == EstadoCita.Solicitada).ToListAsync());                  // Enfermería
-            Assert.Equal(2, await e.Db.Pases.CountAsync(p => p.Estado == EstadoPase.Vigente));                            // Especialista
+            // El pase del tutor se reemplazó por el QR que genera el especialista: ya no se siembran pases vigentes.
+            Assert.Equal(0, await e.Db.Pases.CountAsync(p => p.Estado == EstadoPase.Vigente));
+            // El especialista de prueba tiene casos asociados a su clínica (destino) para su panel.
+            Assert.True(await e.Db.Casos.CountAsync(c => c.ClinicaId != null && c.Estado != EstadoCaso.Cerrado) >= 1);    // Especialista
             Assert.Single(await e.Db.Atenciones.ToListAsync());                                                          // Caso cerrado
 
             // El tutor sin cuenta no tiene correo: nunca se le envía nada.
