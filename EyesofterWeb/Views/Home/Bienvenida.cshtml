@@ -2,24 +2,36 @@
     ViewData["Title"] = "Bienvenida";
 }
 
-<section class="hero p-4 p-md-5 mb-4 shadow-sm">
+@* Hero con el estilo de la portada: franjas diagonales en esquinas opuestas,
+   círculos flotantes y el logo dentro de los círculos concéntricos. *@
+<section class="portada mb-4" aria-labelledby="tituloBienvenida">
+    <partial name="_Decoracion" />
     <div class="row align-items-center g-4">
-        <div class="col-lg-8">
-            <p class="text-uppercase small fw-semibold mb-2 opacity-75">EYESOFTER Suite · Portal web</p>
-            <h1 class="display-6 fw-bold">Seguimiento de la salud visual escolar</h1>
-            <p class="lead mb-4">
+        <div class="col-lg-7">
+            <p class="etiqueta-portada">EYESOFTER Suite · Portal web</p>
+            <h1 id="tituloBienvenida" class="titulo-portada mb-3">Seguimiento de la salud visual escolar</h1>
+            <p class="subtitulo-portada mb-4">
                 Cada alumno detectado en el tamizaje visual tiene un expediente que acompaña su caso hasta que recibe
                 atención: aviso a la familia, cita, pase médico, comprobante y cierre.
             </p>
-            <a class="btn btn-light btn-lg" asp-controller="Cuenta" asp-action="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Iniciar sesión</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-marca btn-lg" asp-controller="Cuenta" asp-action="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Iniciar sesión</a>
+                <a class="btn btn-outline-primary btn-lg" href="#tituloPresentacion"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Conoce el proyecto</a>
+            </div>
         </div>
-        <div class="col-lg-4 text-center d-none d-lg-block">
-            <i class="bi bi-eye" style="font-size: 9rem; opacity: .9" aria-hidden="true"></i>
+        <div class="col-lg-5 d-flex justify-content-center">
+            <partial name="_LogoAnillos" />
         </div>
     </div>
 </section>
 
+@* Presentación del proyecto: sección principal de la página pública *@
+<div class="portada mb-4 revelar">
+    <partial name="_PresentacionProyecto" />
+</div>
+
 <div class="row g-3">
+    @{ var orden = 0; }
     @foreach (var (icono, titulo, texto) in new[]
     {
         ("bi-heart-pulse", "Enfermería y Dirección", "Expedientes, línea de tiempo, comprobantes, indicadores y reportes en PDF y Excel."),
@@ -27,9 +39,10 @@
         ("bi-qr-code-scan", "Clínicas asociadas", "Leen el pase médico con la cámara y registran la atención brindada.")
     })
     {
-        <div class="col-md-4">
-            <div class="card h-100 shadow-sm"><div class="card-body">
-                <h2 class="h5"><i class="bi @icono text-marca me-1" aria-hidden="true"></i>@titulo</h2>
+        <div class="col-md-4 revelar" style="--orden:@(orden++)">
+            <div class="card h-100 tarjeta-elevable"><div class="card-body">
+                <span class="icono-dato mb-2" aria-hidden="true"><i class="bi @icono"></i></span>
+                <h2 class="h5">@titulo</h2>
                 <p class="mb-0 text-body-secondary">@texto</p>
             </div></div>
         </div>

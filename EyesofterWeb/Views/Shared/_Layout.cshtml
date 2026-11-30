@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - EYESOFTER Web</title>
     <meta name="description" content="@(ViewData["Descripcion"] as string ?? "EYESOFTER Suite: portal del programa de salud visual escolar. Resultados del tamizaje, pase médico, clínicas asociadas y avisos para familias, Enfermería y Dirección.")" />
-    <meta name="theme-color" content="#0B47A8" />
+    <meta name="theme-color" content="#004AAD" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="~/favicon.ico" sizes="any" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -29,8 +29,10 @@
     <header>
         <nav class="navbar navbar-expand-xl navbar-dark bg-marca shadow-sm" aria-label="Menú principal">
             <div class="container">
-                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-eye-fill me-1" aria-hidden="true"></i> EYESOFTER <span class="fw-light">Web</span>
+                <a class="navbar-brand py-1" asp-controller="Home" asp-action="Index">
+                    @* Logo blanco para el fondo azul. Para cambiarlo, reemplaza el archivo en wwwroot/img.
+                       width/height reservan el espacio (sin saltos); object-fit: contain lo encaja. *@
+                    <img class="logo-navbar" src="~/img/logo-eyesofter-blanco.png" alt="EYESOFTER" width="150" height="40" />
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
                         aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú">
@@ -146,6 +148,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @* Animaciones del portal (contadores, entrada al hacer scroll, carrusel). Archivo propio: cumple la CSP script-src 'self'. *@
+    <script src="~/js/animaciones.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -695,7 +695,7 @@ footer.bg-body-tertiary::after {
     background: #fff;
     border: 1px solid var(--eyes-borde);
     border-radius: 1rem;
-    padding: calc(var(--franja) * .55) clamp(1.25rem, 4vw, 3rem) calc(var(--franja) * .55);
+    padding: calc(var(--franja) * .75) clamp(1.25rem, 4vw, 3rem);
     box-shadow: var(--sombra-suave);
 }
 
@@ -705,8 +705,8 @@ footer.bg-body-tertiary::after {
 .portada::after {
     content: "";
     position: absolute;
-    width: calc(var(--franja) * 1.6);
-    height: calc(var(--franja) * 1.6);
+    width: calc(var(--franja) * 1.2);
+    height: calc(var(--franja) * 1.2);
     z-index: -1;
     pointer-events: none;
 }
@@ -757,7 +757,7 @@ footer.bg-body-tertiary::after {
 /* Versión compacta para tarjetas (Login): franjas más pequeñas */
 .portada-compacta {
     --franja: clamp(60px, 9vw, 96px);
-    padding: calc(var(--franja) * .45) clamp(1.25rem, 4vw, 2.25rem);
+    padding: calc(var(--franja) * .7) clamp(1.25rem, 4vw, 2.25rem);
 }
 
 /* Textos de la portada */
@@ -870,8 +870,13 @@ footer.bg-body-tertiary::after {
     flex: 0 0 auto;
 }
 
-.logo-anillos-chico {
+.logo-anillos-chico .logo-anillos {
     --tamano-anillos: 132px;
+}
+
+/* Tamaño en la tarjeta de inicio de sesión */
+.logo-anillos-acceso .logo-anillos {
+    --tamano-anillos: clamp(150px, 18vw, 210px);
 }
 
 .logo-anillos-svg {
