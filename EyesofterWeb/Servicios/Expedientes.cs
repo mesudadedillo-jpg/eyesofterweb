@@ -8,7 +8,8 @@ namespace EyesofterWeb.Servicios
 {
     /// <summary>
     /// Reglas del expediente que usan varias pantallas: línea de tiempo, destino del alumno,
-    /// pase médico con QR, registro de atenciones y cierre del caso.
+    /// código QR del especialista (el tutor lo escanea para compartir resultados), registro de
+    /// atenciones y cierre del caso.
     ///
     /// El servidor de la app (eyesofter-backend) aplica las MISMAS reglas para lo que llega desde
     /// el teléfono y el escritorio. Si cambias una aquí, cámbiala también allá.
@@ -118,68 +119,136 @@ namespace EyesofterWeb.Servicios
 
         /// <summary>
         /// M-RFN-09 / C-RFN-04 / C-RFNN-07: guarda a dónde acudirá el alumno.
-        /// Clínica registrada, asociada y activa → pase con QR (C-RFN-05).
-        /// Cualquier otro caso → solo el resumen del tamizaje, sin QR (C-RFN-06).
-        /// Devuelve el pase creado o null si corresponde resumen.
+        /// Ya NO genera un pase con QR: ahora es el especialista quien muestra un QR en la consulta
+        /// y el tutor lo escanea (ver <see cref="CompartirConEspecialistaAsync"/>).
+        /// Devuelve true si la clínica es asociada y activa (ahí se comparte el resultado por QR);
+        /// false si es otra clínica (se lleva el resumen del tamizaje, C-RFN-06).
         /// </summary>
-        public async Task<Pase?> AsignarDestinoAsync(Caso caso, int? clinicaId, string? nombreManual, string? usuario)
+        public async Task<bool> AsignarDestinoAsync(Caso caso, int? clinicaId, string? nombreManual, string? usuario)
         {
             Clinica? clinica = clinicaId is null ? null : await _db.Clinicas.FirstOrDefaultAsync(c => c.Id == clinicaId);
             caso.ClinicaId = clinica?.Id;
             caso.ClinicaDestinoManual = clinica is null ? nombreManual?.Trim() : null;
             if (caso.Estado == EstadoCaso.Abierto) caso.Estado = EstadoCaso.EnSeguimiento;
 
-            // Un pase anterior sin usar queda cancelado: solo puede haber uno vigente.
+            // Los pases que haya generado el sistema anterior dejan de servir.
             var anteriores = await _db.Pases.Where(p => p.CasoId == caso.Id && p.Estado == EstadoPase.Vigente).ToListAsync();
             anteriores.ForEach(p => p.Estado = EstadoPase.Cancelado);
 
             var asociada = clinica is { EsAsociada: true, Activa: true };
-            Pase? pase = null;
-            if (asociada)
-            {
-                pase = new Pase
-                {
-                    CasoId = caso.Id,
-                    ClinicaId = clinica!.Id,
-                    Codigo = NuevoCodigoPase(),
-                    ExpiraEn = DateTime.UtcNow.AddDays(_opciones.DiasVigenciaPase)
-                };
-                _db.Pases.Add(pase);
-            }
             var nombre = clinica?.Nombre ?? caso.ClinicaDestinoManual ?? "sin especificar";
             Evento(caso.Id, TipoEvento.Destino,
-                asociada ? $"Destino: {nombre} (asociada). Se generó el pase médico con QR."
+                asociada ? $"Destino: {nombre} (asociada). En la consulta, el especialista mostrará un código QR para compartirle el resultado."
                          : $"Destino: {nombre} (no asociada{(clinica is null ? ", no registrada" : "")}). Se entrega el resumen del tamizaje, sin QR.",
                 usuario);
             _auditoria.Registrar("ASIGNAR_DESTINO", "Caso", caso.Id, nombre);
-            return pase;
+            return asociada;
         }
 
-        public record ResultadoPase(bool Valido, string Mensaje, Pase? Pase);
+        // =====================================================================================
+        //  Código QR del especialista (reemplaza al pase que antes generaba el tutor)
+        // =====================================================================================
+
+        /// <summary>Resultado de las operaciones del QR: si se pudo, un mensaje claro y la solicitud.</summary>
+        public record ResultadoSolicitud(bool Valido, string Mensaje, SolicitudResultados? Solicitud);
 
         /// <summary>
-        /// W-RFNN-03 y W-RFNN-04: el QR solo sirve a un especialista de la clínica asociada y activa
-        /// a la que va dirigido, una sola vez y antes de que expire.
+        /// W-RFNN-04: solo un especialista de una clínica ASOCIADA y ACTIVA puede generar el código.
+        /// Devuelve la clínica o null si no cumple.
         /// </summary>
-        public async Task<ResultadoPase> ValidarPaseAsync(string codigo, ApplicationUser especialista)
+        public async Task<Clinica?> ClinicaHabilitadaAsync(ApplicationUser especialista)
         {
-            var clinica = especialista.ClinicaId is null ? null : await _db.Clinicas.FindAsync(especialista.ClinicaId);
-            if (clinica is null || !clinica.EsAsociada || !clinica.Activa)
-                return new(false, "Tu cuenta no pertenece a una clínica asociada y activa. Solo esas clínicas pueden leer pases.", null);
-
-            var pase = await _db.Pases
-                .Include(p => p.Clinica)
-                .Include(p => p.Caso).ThenInclude(c => c!.Alumno)
-                .Include(p => p.Caso).ThenInclude(c => c!.Tamizaje)
-                .FirstOrDefaultAsync(p => p.Codigo == NormalizarCodigo(codigo));
-            if (pase is null) return new(false, "El código no corresponde a ningún pase. Revisa que esté bien escrito.", null);
-            // Primero la clínica: a otra clínica no se le dice si el pase se usó, cuándo, ni si venció.
-            if (pase.ClinicaId != clinica.Id) return new(false, $"Este pase es para {pase.Clinica?.Nombre}, no para tu clínica.", null);
-            if (pase.Estado == EstadoPase.Usado) return new(false, $"Este pase ya se usó el {pase.UsadoEn!.Value.ToLocalTime():dd/MM/yyyy}.", null);
-            if (pase.Estado == EstadoPase.Cancelado) return new(false, "Este pase fue reemplazado por uno nuevo. Pide a la familia el pase vigente.", null);
-            if (pase.ExpiraEn <= DateTime.UtcNow) return new(false, $"Este pase expiró el {pase.ExpiraEn.ToLocalTime():dd/MM/yyyy}. La familia puede generar uno nuevo.", null);
-            return new(true, "Pase válido.", pase);
+            if (especialista.ClinicaId is null) return null;
+            var clinica = await _db.Clinicas.FindAsync(especialista.ClinicaId);
+            return clinica is { EsAsociada: true, Activa: true } ? clinica : null;
         }
+
+        /// <summary>
+        /// El especialista genera un código nuevo. Los que tenía pendientes se cancelan: así solo
+        /// hay UN QR válido en su pantalla y una foto vieja del QR ya no sirve.
+        /// </summary>
+        public async Task<ResultadoSolicitud> GenerarSolicitudAsync(ApplicationUser especialista)
+        {
+            var clinica = await ClinicaHabilitadaAsync(especialista);
+            if (clinica is null)
+                return new(false, "Tu cuenta no pertenece a una clínica asociada y activa. Solo esas clínicas pueden generar el código QR.", null);
+
+            var pendientes = await _db.SolicitudesResultados
+                .Where(s => s.EspecialistaId == especialista.Id && s.Estado == EstadoSolicitud.Pendiente).ToListAsync();
+            pendientes.ForEach(s => s.Estado = EstadoSolicitud.Cancelada);
+
+            var solicitud = new SolicitudResultados
+            {
+                Codigo = NuevoCodigoPase(),          // mismo generador seguro (128 bits) que usaban los pases
+                EspecialistaId = especialista.Id,
+                ClinicaId = clinica.Id,
+                ExpiraEn = DateTime.UtcNow.AddMinutes(_opciones.MinutosVigenciaQrEspecialista)
+            };
+            _db.SolicitudesResultados.Add(solicitud);
+            _auditoria.Registrar("GENERAR_QR_ESPECIALISTA", "Clinica", clinica.Id, clinica.Nombre);
+            return new(true, "Código generado.", solicitud);
+        }
+
+        /// <summary>
+        /// Busca el código que escaneó el tutor y revisa que todavía sirva (W-RFNN-03: un solo uso
+        /// y con vencimiento). No revisa al tutor: eso lo hace el controlador con SUS alumnos.
+        /// </summary>
+        public async Task<ResultadoSolicitud> BuscarSolicitudVigenteAsync(string? codigo)
+        {
+            if (string.IsNullOrWhiteSpace(codigo)) return new(false, "Falta el código. Vuelve a escanear el QR del especialista.", null);
+            var normal = NormalizarCodigo(codigo);
+            var s = await _db.SolicitudesResultados.Include(x => x.Clinica).Include(x => x.Especialista)
+                .FirstOrDefaultAsync(x => x.Codigo == normal);
+            if (s is null) return new(false, "El código no existe. Vuelve a escanear el QR que te muestra el especialista.", null);
+            if (s.Estado == EstadoSolicitud.Compartida) return new(false, "Este código ya se usó. Pide al especialista que genere uno nuevo.", null);
+            if (s.Estado == EstadoSolicitud.Cancelada) return new(false, "Este código fue reemplazado por uno nuevo. Escanea el QR que aparece ahora en la pantalla del especialista.", null);
+            if (s.ExpiraEn <= DateTime.UtcNow) return new(false, "El código venció. Pide al especialista que genere uno nuevo.", null);
+            // La clínica pudo dejar de ser asociada después de generar el código.
+            if (s.Clinica is not { EsAsociada: true, Activa: true }) return new(false, "La clínica ya no está asociada al programa. No se pueden compartir resultados con ella.", null);
+            return new(true, "Código válido.", s);
+        }
+
+        /// <summary>
+        /// El tutor aceptó compartir: el código queda usado, el caso queda ligado a la clínica del
+        /// especialista (así aparece en "Casos asociados"), se anota en la línea de tiempo y se
+        /// avisa al especialista y a Enfermería. El controlador debe llamar a SaveChangesAsync.
+        /// </summary>
+        public async Task CompartirConEspecialistaAsync(SolicitudResultados solicitud, Caso caso, int tutorId, string? usuario)
+        {
+            solicitud.Estado = EstadoSolicitud.Compartida;
+            solicitud.CasoId = caso.Id;
+            solicitud.TutorId = tutorId;
+            solicitud.CompartidaEn = DateTime.UtcNow;
+
+            // SUPOSICIÓN: si el caso todavía no tenía clínica de destino, la clínica del especialista
+            // pasa a ser su destino (la familia ya está ahí). Si ya tenía otra, no se cambia.
+            if (caso.ClinicaId is null && string.IsNullOrWhiteSpace(caso.ClinicaDestinoManual)) caso.ClinicaId = solicitud.ClinicaId;
+            if (caso.Estado == EstadoCaso.Abierto) caso.Estado = EstadoCaso.EnSeguimiento;
+
+            var clinica = solicitud.Clinica?.Nombre ?? "la clínica";
+            var especialista = solicitud.Especialista?.NombreCompleto ?? "el especialista";
+            Evento(caso.Id, TipoEvento.Seguimiento,
+                $"El tutor compartió el resultado del tamizaje con {especialista} ({clinica}) escaneando su código QR.", usuario);
+            _auditoria.Registrar("COMPARTIR_RESULTADOS", "Caso", caso.Id, clinica);
+
+            var alumno = caso.Alumno ?? await _db.Alumnos.FindAsync(caso.AlumnoId);
+            var datos = new Dictionary<string, string> { ["ruta"] = "especialista", ["casoId"] = caso.Id.ToString() };
+            _notificador.AUsuario(solicitud.EspecialistaId, "CASO_ACTUALIZADO", "Resultados compartidos",
+                $"El tutor de {alumno?.Nombre} te compartió el resultado de su tamizaje.", datos);
+            await _notificador.APersonalDelAlumnoAsync(Roles.Enfermeria, caso.AlumnoId, "CASO_ACTUALIZADO", "Resultados compartidos con una clínica",
+                $"El tutor de {alumno?.NombreCompleto} compartió el resultado con {clinica}.", new Dictionary<string, string> { ["ruta"] = "seguimiento", ["casoId"] = caso.Id.ToString() });
+        }
+
+        /// <summary>
+        /// Casos ASOCIADOS a la clínica del especialista: los que tienen su clínica como destino,
+        /// los que un tutor le compartió con el QR y los que tienen una cita en ella (la familia
+        /// eligió esa clínica). Es la única definición: la usan el panel, la lista de casos y la
+        /// comprobación de acceso, para que no haya dos reglas distintas.
+        /// </summary>
+        public IQueryable<Caso> CasosDeClinica(int clinicaId) =>
+            _db.Casos.Where(c => c.ClinicaId == clinicaId
+                || c.Solicitudes.Any(s => s.ClinicaId == clinicaId && s.Estado == EstadoSolicitud.Compartida)
+                || c.Citas.Any(ci => ci.ClinicaId == clinicaId));
 
         /// <summary>W-RFN-10 / W-RFN-11: registra la atención, la agrega a la línea de tiempo y avisa al tutor.</summary>
         public async Task<Atencion> RegistrarAtencionAsync(Caso caso, Atencion atencion, string? usuario, Pase? pase = null)
@@ -199,7 +268,7 @@ namespace EyesofterWeb.Servicios
 
             var lugar = atencion.ClinicaNombre ?? (await _db.Clinicas.FindAsync(atencion.ClinicaId))?.Nombre ?? "clínica";
             Evento(caso.Id, TipoEvento.Atencion,
-                $"Atención en {lugar} ({(atencion.Origen == OrigenAtencion.PaseQr ? "pase con QR" : "registro manual")})" +
+                $"Atención en {lugar} ({(atencion.Origen == OrigenAtencion.PaseQr ? "registrada por la clínica asociada" : "registro manual")})" +
                 (atencion.CorreccionOptica ? ". Se indicó corrección óptica." : "."), usuario, atencion.Fecha);
             _auditoria.Registrar("REGISTRAR_ATENCION", "Caso", caso.Id, lugar);
 

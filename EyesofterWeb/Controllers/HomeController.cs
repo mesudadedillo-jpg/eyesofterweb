@@ -34,7 +34,8 @@ namespace EyesofterWeb.Controllers
         {
             if (User.Identity?.IsAuthenticated != true) return View("Bienvenida");
             if (User.IsInRole(Roles.Tutor)) return RedirectToAction("Index", "MisHijos");
-            if (User.IsInRole(Roles.Especialista)) return RedirectToAction("Escanear", "Pases");
+            // El especialista llega a su panel (dashboard): QR, citas y casos asociados.
+            if (User.IsInRole(Roles.Especialista)) return RedirectToAction("Index", "Especialista");
             if (User.IsInRole(Roles.Alumno)) return View("Alumno");
             if (!User.IsInRole(Roles.Administrador) && !User.IsInRole(Roles.Enfermeria)) return View("SinRol");
             if (!_alcance.SinRestriccion && _alcance.Planteles.Length == 0) return View("SinEscuela");

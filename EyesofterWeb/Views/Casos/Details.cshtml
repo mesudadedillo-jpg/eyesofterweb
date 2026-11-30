@@ -76,27 +76,26 @@
         </div>
 
         <div class="card shadow-sm mb-3">
-            <div class="card-header bg-body"><h2 class="h6 mb-0">Pase médico o resumen</h2></div>
+            <div class="card-header bg-body"><h2 class="h6 mb-0">Compartido con especialistas</h2></div>
             <div class="card-body">
-                @if (Model.PaseVigente is { } pase)
+                @* Antes aquí estaba el pase con QR. Ahora el especialista genera el QR y el tutor lo
+                   escanea; aquí se ve con quién compartió el tutor el resultado. *@
+                @if (c.Solicitudes.Any())
                 {
-                    <div class="d-flex gap-3 align-items-center">
-                        <img src="@Url.Action("QrPase", new { id = c.Id })" alt="Código QR del pase médico" class="qr-pase" width="120" height="120" style="width:120px" />
-                        <div>
-                            <div>Para <strong>@pase.Clinica?.Nombre</strong></div>
-                            <div class="codigo-pase">@EyesofterWeb.Servicios.Documentos.CodigoLegible(pase.Codigo)</div>
-                            <div class="small text-body-secondary">Vence el @pase.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy") · un solo uso</div>
-                            <a asp-action="PasePdf" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>Descargar pase</a>
-                        </div>
-                    </div>
-                }
-                else if (c.Pases.Any(p => p.Estado == EstadoPase.Usado))
-                {
-                    <p class="mb-0"><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>El pase ya se usó en la clínica.</p>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var s in c.Solicitudes.OrderByDescending(s => s.CompartidaEn))
+                        {
+                            <li class="mb-1">
+                                <i class="bi bi-share text-success me-1" aria-hidden="true"></i>
+                                <strong>@s.Clinica?.Nombre</strong> · @s.Especialista?.NombreCompleto
+                                <span class="small text-body-secondary">(@s.CompartidaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+                            </li>
+                        }
+                    </ul>
                 }
                 else
                 {
-                    <p class="small text-body-secondary">Sin pase con QR (la clínica de destino no es asociada o aún no se elige).</p>
+                    <p class="small text-body-secondary mb-0">El tutor aún no comparte el resultado con ninguna clínica. Lo hace en la consulta, escaneando con la app el QR del especialista.</p>
                 }
                 <a asp-action="ResumenPdf" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>Resumen del tamizaje</a>
             </div>

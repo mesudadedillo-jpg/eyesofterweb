@@ -13,6 +13,9 @@ namespace EyesofterWeb.Servicios
         public string VersionAvisoPrivacidad { get; set; } = "2026-11";
 
         public int DiasVigenciaPase { get; set; } = 60;
+
+        /// <summary>Minutos que vive el QR que genera el especialista: se escanea en la consulta, no días después.</summary>
+        public int MinutosVigenciaQrEspecialista { get; set; } = 15;
         public int MinutosInactividad { get; set; } = 15;
 
         /// <summary>

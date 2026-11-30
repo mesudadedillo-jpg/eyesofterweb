@@ -1,0 +1,85 @@
+@model List<Caso>
+@*
+    Casos ASOCIADOS a la clínica del especialista (destino, compartidos con el QR o con cita en
+    su clínica; la regla está en Expedientes.CasosDeClinica). Filtros por estado y búsqueda por
+    nombre o folio. El formulario es GET: los filtros quedan en la dirección y se pueden guardar.
+*@
+@{
+    ViewData["Title"] = "Casos asociados";
+    Clinica clinica = ViewBag.Clinica;
+    EstadoCaso? estado = ViewBag.Estado;
+    bool todos = ViewBag.Todos;
+}
+<h1 class="h3 mb-0">Casos asociados</h1>
+<p class="text-body-secondary small">@clinica.Nombre · Alumnos con destino a tu clínica, que te compartieron su resultado con el QR o que tienen cita contigo.</p>
+
+<form method="get" class="card card-body shadow-sm mb-3" aria-label="Filtrar casos">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-lg-5">
+            <label for="buscar" class="form-label small">Buscar</label>
+            <input id="buscar" name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Nombre del alumno o folio" />
+        </div>
+        <div class="col-sm-6 col-lg-4">
+            <label for="estado" class="form-label small">Estado</label>
+            <select id="estado" name="estado" class="form-select">
+                <option value="">Activos (sin cerrar)</option>
+                @foreach (var e in Enum.GetValues<EstadoCaso>())
+                {
+                    <option value="@e" selected="@(estado == e)">@e.Texto()</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-3 d-flex gap-2">
+            <button type="submit" class="btn btn-marca flex-grow-1"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtrar</button>
+            <a asp-action="Casos" asp-route-todos="true" class="btn btn-outline-secondary">Todos</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="card card-body shadow-sm text-body-secondary">
+        <p class="mb-0"><i class="bi bi-inbox me-1" aria-hidden="true"></i>No hay casos con estos filtros. Genera tu código QR para que una familia te comparta el resultado de su alumno.</p>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Alumno</th>
+                        <th scope="col" class="d-none d-md-table-cell">Folio</th>
+                        <th scope="col">Resultado</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Estado</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Seguimiento</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        var proxima = c.Citas.Where(x => x.ClinicaId == clinica.Id && x.Estado is EstadoCita.Solicitada or EstadoCita.Confirmada)
+                                             .OrderBy(x => x.FechaPreferida).FirstOrDefault();
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@c.Alumno?.NombreCompleto</div>
+                                <div class="small text-body-secondary">@c.Alumno?.GradoGrupo · tamizaje @c.FechaDeteccion.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td class="d-none d-md-table-cell small">@c.Folio</td>
+                            <td><partial name="_Semaforo" model="c.Semaforo" /></td>
+                            <td class="d-none d-sm-table-cell small">@c.Estado.Texto()</td>
+                            <td class="d-none d-lg-table-cell small">
+                                @if (c.Atenciones.Any(a => a.ClinicaId == clinica.Id)) { <span class="text-success"><i class="bi bi-clipboard2-check me-1" aria-hidden="true"></i>Atendido</span> }
+                                else if (proxima is not null) { <span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Cita @proxima.FechaPreferida.ToString("dd/MM")</span> }
+                                else { <span class="text-body-secondary">Sin atención</span> }
+                            </td>
+                            <td class="text-end"><a asp-action="Caso" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Abrir</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

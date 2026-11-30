@@ -5,7 +5,7 @@
     var comprobantes = (List<Comprobante>)ViewBag.Comprobantes;
     var clinicas = (List<Clinica>)ViewBag.Clinicas;
     var s = Model.Semaforo;
-    var pase = caso?.Pases.Where(p => p.EstaVigente).OrderByDescending(p => p.CreadoEn).FirstOrDefault();
+    var asociada = caso?.Clinica is { EsAsociada: true, Activa: true };
     var abierto = caso is not null && caso.Estado != EstadoCaso.Cerrado;
 }
 <div class="row g-3">
@@ -50,23 +50,27 @@
         @if (caso is not null)
         {
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-body"><h2 class="h6 mb-0">Pase médico o resumen</h2></div>
+                <div class="card-header bg-body"><h2 class="h6 mb-0">En la consulta</h2></div>
                 <div class="card-body">
-                    @if (pase is not null)
+                    @* Antes aquí se mostraba el pase con QR del tutor. Ahora el especialista de la
+                       clínica asociada muestra SU código QR y el tutor lo escanea con la app. *@
+                    @if (asociada)
                     {
-                        <p class="mb-2">Para <strong>@pase.Clinica?.Nombre</strong> (clínica asociada). Muéstralo en la consulta:</p>
-                        <div class="text-center">
-                            <img src="@Url.Action("QrPase", new { id = Model.Id })" alt="Código QR del pase médico" class="qr-pase mb-2" />
-                            <div class="codigo-pase">@EyesofterWeb.Servicios.Documentos.CodigoLegible(pase.Codigo)</div>
-                            <div class="small text-body-secondary mb-2">Vence el @pase.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy") · un solo uso</div>
-                            <a asp-action="PasePdf" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer me-1" aria-hidden="true"></i>Descargar para imprimir</a>
-                        </div>
+                        <p class="mb-2"><strong>@caso.Clinica!.Nombre</strong> es clínica asociada. En la consulta, el especialista te mostrará un <strong>código QR</strong>:</p>
+                        <ol class="small mb-2">
+                            <li>Abre la app EYESOFTER y toca <em>Escanear QR del especialista</em> (o usa la cámara de tu teléfono).</li>
+                            <li>Elige a @Model.Alumno?.Nombre y acepta compartir el resultado.</li>
+                        </ol>
                     }
                     else
                     {
-                        <p class="mb-2">@(caso.ClinicaId is null && caso.ClinicaDestinoManual is null ? "Elige abajo a qué clínica llevarás a tu hijo." : "La clínica elegida no está asociada al programa: lleva el resumen del tamizaje a la consulta.")</p>
-                        <a asp-action="ResumenPdf" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer me-1" aria-hidden="true"></i>Resumen del tamizaje (PDF)</a>
+                        <p class="mb-2">@(caso.ClinicaId is null && caso.ClinicaDestinoManual is null ? "Elige abajo a qué clínica llevarás a tu hijo. En las asociadas basta con escanear el QR del especialista." : "La clínica elegida no está asociada al programa: lleva el resumen del tamizaje a la consulta.")</p>
                     }
+                    @if (caso.Solicitudes.Any())
+                    {
+                        <p class="small mb-2"><i class="bi bi-share text-success me-1" aria-hidden="true"></i>Compartiste el resultado con: @string.Join(", ", caso.Solicitudes.Select(x => x.Clinica?.Nombre).Distinct())</p>
+                    }
+                    <a asp-action="ResumenPdf" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer me-1" aria-hidden="true"></i>Resumen del tamizaje (PDF)</a>
                 </div>
             </div>
 

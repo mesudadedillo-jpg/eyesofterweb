@@ -65,7 +65,6 @@ import com.example.eyesofterapp.composeApp.theme.infoSemaforo
 import com.example.eyesofterapp.data.model.CasoDto
 import com.example.eyesofterapp.data.model.CitaEntradaDto
 import com.example.eyesofterapp.data.model.ClinicaDto
-import com.example.eyesofterapp.data.model.PaseDto
 import com.example.eyesofterapp.data.model.TamizajeDto
 import com.example.eyesofterapp.data.model.fechaCorta
 import com.example.eyesofterapp.data.model.fechaLegible
@@ -80,7 +79,9 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 /**
  * Lo que sigue después de un resultado amarillo o rojo:
  *  1. Elegir a dónde llevará al alumno (directorio o escrita a mano).
- *  2. Clínica asociada → pase médico con QR. No asociada → resumen del tamizaje.
+ *  2. Clínica asociada → en la consulta, el tutor escanea el QR del especialista (EscanerEspecialista)
+ *     para compartirle el resultado. No asociada → resumen del tamizaje.
+ *     (Antes la app mostraba un pase médico con QR; se reemplazó por el QR que genera el especialista.)
  *  3. Pedir cita, y la línea de tiempo del caso.
  * Todo se ve también sin conexión con lo último descargado (M-RFNN-03).
  */
@@ -104,15 +105,16 @@ internal fun ColumnScope.SeguimientoDelCaso(
         EyesTarjetaAcento(EyesColors.Celeste200, Modifier.fillMaxWidth()) {
             Text("¿A dónde llevarás a ${t.alumnoNombre.substringBefore(' ')}?", style = MaterialTheme.typography.titleLarge, color = EyesColors.Texto)
             Text(
-                "Si eliges una clínica asociada al programa, te damos un pase médico con código QR. Si no, te damos el resumen del tamizaje para llevarlo a la consulta.",
+                "En una clínica asociada al programa basta con escanear el código QR del especialista para compartirle el resultado. Si no, te damos el resumen del tamizaje para llevarlo a la consulta.",
                 style = MaterialTheme.typography.bodyMedium, color = EyesColors.Marino700
             )
             EyesBotonPrincipal("Elegir clínica u óptica", onClick = onElegirDestino, modifier = Modifier.fillMaxWidth())
         }
+        // Si ya está en la consulta sin haber elegido clínica, puede escanear de una vez.
+        EscanerEspecialista(nombreAlumno = t.alumnoNombre)
     } else {
-        val pase = caso.pase
-        if (pase != null && caso.clinicaAsociada && pase.estado != "CANCELADO") {
-            PaseMedico(t, pase, state.pases[pase.codigo])
+        if (caso.clinicaAsociada) {
+            EscanerEspecialista(nombreAlumno = t.alumnoNombre)
         } else {
             ResumenTamizaje(t, caso.clinicaNombre)
         }
@@ -149,53 +151,6 @@ internal fun ColumnScope.SeguimientoDelCaso(
     if (caso.eventos.isNotEmpty()) LineaDeTiempo(caso)
 }
 
-/** M-RFN-10: pase médico con QR. El QR lo valida el especialista en el portal. */
-@Composable
-private fun PaseMedico(t: TamizajeDto, pase: PaseDto, png: ByteArray?) {
-    val imagen = remember(png) { png?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
-    val usable = pase.vigente
-    EyesTarjeta(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EyesEtiqueta("Pase médico", EyesColors.Azul)
-            Spacer(Modifier.weight(1f))
-            when (pase.estado) {
-                "VIGENTE" -> EyesPildora("Vigente", EyesColors.VerdeBg, EyesColors.VerdeFg)
-                "USADO" -> EyesPildora("Ya se usó", EyesColors.Celeste100, EyesColors.Marino)
-                else -> EyesPildora("Venció", EyesColors.RojoBg, EyesColors.RojoFg)
-            }
-        }
-        Text(pase.clinicaNombre, style = MaterialTheme.typography.titleLarge, color = EyesColors.Texto)
-        Text("${pase.clinicaDireccion} · Tel. ${pase.clinicaTelefono}", style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoSecundario)
-        EyesConvenio(pase.convenio)
-        Box(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                Modifier.size(232.dp).clip(EyesShapes.Tarjeta).background(EyesColors.Blanco).border(1.dp, EyesColors.Borde, EyesShapes.Tarjeta)
-                    .semantics { contentDescription = "Código QR del pase médico de ${t.alumnoNombre}" },
-                contentAlignment = Alignment.Center
-            ) {
-                when {
-                    !usable -> EyesIcono(EyesIconos.Documento, null, EyesColors.TextoTenue, 64.dp)
-                    imagen != null -> Image(imagen, null, Modifier.size(220.dp), filterQuality = FilterQuality.None)
-                    else -> Text("El QR se descargará al tener conexión.", style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoTenue, modifier = Modifier.padding(16.dp))
-                }
-            }
-        }
-        Text("Código", style = MaterialTheme.typography.labelMedium, color = EyesColors.TextoTenue)
-        Text(pase.codigoLegible, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, color = EyesColors.Texto)
-        Text(
-            when (pase.estado) {
-                "VIGENTE" -> "Muéstralo en la clínica. Sirve una sola vez y vence el ${fechaLegible(pase.expiraEn)}. Lo puedes abrir sin internet."
-                "USADO" -> "La clínica ya registró la atención con este pase."
-                else -> "Este pase venció. Vuelve a elegir la clínica para generar uno nuevo."
-            },
-            style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoSecundario
-        )
-    }
-}
-
 /** M-RFN-11 / C-RFN-06: resumen sin QR para una clínica no asociada. Sin diagnóstico. */
 @Composable
 private fun ResumenTamizaje(t: TamizajeDto, clinica: String?) {
@@ -205,7 +160,7 @@ private fun ResumenTamizaje(t: TamizajeDto, clinica: String?) {
         clinica?.let {
             Text("Para: $it", style = MaterialTheme.typography.bodyMedium, color = EyesColors.TextoSecundario)
             Text(
-                "Esta clínica no está asociada al programa, por eso no hay pase con QR. Muestra este resumen al especialista.",
+                "Esta clínica no está asociada al programa, por eso su especialista no tiene código QR. Muestra este resumen en la consulta.",
                 style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoTenue
             )
         }
@@ -321,7 +276,7 @@ fun ElegirDestinoScreen(
                                     EyesPildoraOptica(c.asociada)
                                 }
                                 Text(listOf(c.direccion, c.ciudad).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoSecundario)
-                                if (c.asociada) Text("Con pase médico y código QR", style = MaterialTheme.typography.labelMedium, color = EyesColors.VerdeBg)
+                                if (c.asociada) Text("Compartes el resultado con su QR", style = MaterialTheme.typography.labelMedium, color = EyesColors.VerdeBg)
                                 EyesConvenio(c.convenio)
                             }
                         }
@@ -336,8 +291,8 @@ fun ElegirDestinoScreen(
                 title = { Text(c.nombre) },
                 text = {
                     Text(
-                        if (c.asociada) "Es una clínica asociada al programa: se generará un pase médico con código QR para mostrarlo en la consulta."
-                        else "Esta clínica no está asociada al programa. No hay pase con QR: se te dará el resumen del tamizaje para llevarlo a la consulta."
+                        if (c.asociada) "Es una clínica asociada al programa: en la consulta, escanea el código QR del especialista para compartirle el resultado."
+                        else "Esta clínica no está asociada al programa. Su especialista no tiene código QR: se te dará el resumen del tamizaje para llevarlo a la consulta."
                     )
                 },
                 confirmButton = { EyesBotonTexto("Elegir", onClick = { confirmar = null; onElegir(c.id, null) { resultado = it } }) },
@@ -349,7 +304,7 @@ fun ElegirDestinoScreen(
                 onDismissRequest = { confirmarManual = false },
                 title = { Text("No está en el directorio") },
                 text = {
-                    Text("\"${manual.trim()}\" no está registrada en EYESOFTER, así que no está asociada al programa y no se puede generar pase con QR. ¿Quieres continuar con el resumen del tamizaje?")
+                    Text("\"${manual.trim()}\" no está registrada en EYESOFTER, así que no está asociada al programa y no se puede compartir el resultado con QR. ¿Quieres continuar con el resumen del tamizaje?")
                 },
                 confirmButton = { EyesBotonTexto("Continuar con el resumen", onClick = { confirmarManual = false; onElegir(null, manual.trim()) { resultado = it } }) },
                 dismissButton = { EyesBotonTexto("Cancelar", onClick = { confirmarManual = false }) },

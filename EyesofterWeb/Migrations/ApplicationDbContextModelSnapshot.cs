@@ -1286,6 +1286,76 @@ namespace EyesofterWeb.Migrations
                     b.ToTable("reportes_falla", (string)null);
                 });
 
+            modelBuilder.Entity("EyesofterWeb.Models.SolicitudResultados", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CasoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("caso_id");
+
+                    b.Property<int>("ClinicaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("clinica_id");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTime?>("CompartidaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("compartida_en");
+
+                    b.Property<DateTime>("CreadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creada_en");
+
+                    b.Property<string>("EspecialistaId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("especialista_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<int?>("TutorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutor_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_solicitudes_resultados");
+
+                    b.HasIndex("CasoId")
+                        .HasDatabaseName("ix_solicitudes_resultados_caso_id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_solicitudes_resultados_codigo");
+
+                    b.HasIndex("EspecialistaId")
+                        .HasDatabaseName("ix_solicitudes_resultados_especialista_id");
+
+                    b.HasIndex("ClinicaId", "Estado")
+                        .HasDatabaseName("ix_solicitudes_resultados_clinica_id_estado");
+
+                    b.ToTable("solicitudes_resultados", (string)null);
+                });
+
             modelBuilder.Entity("EyesofterWeb.Models.Tamizaje", b =>
                 {
                     b.Property<int>("Id")
@@ -1919,6 +1989,35 @@ namespace EyesofterWeb.Migrations
                     b.Navigation("Clinica");
                 });
 
+            modelBuilder.Entity("EyesofterWeb.Models.SolicitudResultados", b =>
+                {
+                    b.HasOne("EyesofterWeb.Models.Caso", "Caso")
+                        .WithMany("Solicitudes")
+                        .HasForeignKey("CasoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_solicitudes_resultados_casos_caso_id");
+
+                    b.HasOne("EyesofterWeb.Models.Clinica", "Clinica")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitudes_resultados_clinicas_clinica_id");
+
+                    b.HasOne("EyesofterWeb.Models.ApplicationUser", "Especialista")
+                        .WithMany()
+                        .HasForeignKey("EspecialistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitudes_resultados_users_especialista_id");
+
+                    b.Navigation("Caso");
+
+                    b.Navigation("Clinica");
+
+                    b.Navigation("Especialista");
+                });
+
             modelBuilder.Entity("EyesofterWeb.Models.Tamizaje", b =>
                 {
                     b.HasOne("EyesofterWeb.Models.Alumno", "Alumno")
@@ -2057,6 +2156,8 @@ namespace EyesofterWeb.Migrations
                     b.Navigation("Eventos");
 
                     b.Navigation("Pases");
+
+                    b.Navigation("Solicitudes");
                 });
 
             modelBuilder.Entity("EyesofterWeb.Models.Clinica", b =>

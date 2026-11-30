@@ -17,14 +17,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import com.example.eyesofterapp.plataforma.ArchivoElegido
 import com.example.eyesofterapp.plataforma.Telefono
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Cámara, archivos, vibración y sonido en Android.
+ * Cámara, archivos, lector de QR, vibración y sonido en Android.
  *
  * - Cámara: se abre la app de cámara del teléfono (ACTION_IMAGE_CAPTURE). Así no
  *   hace falta pedir el permiso CAMERA: la foto la toma la app de cámara y la
@@ -89,6 +95,31 @@ class TelefonoAndroid(private val activity: ComponentActivity) : Telefono {
             @Suppress("DEPRECATION")
             vibrador.vibrate(patron, -1)
         }
+    }
+
+    // ---- Lector de QR (escanear el código que genera el especialista) ----
+
+    /** El lector de Google viene con Google Play Services, que traen casi todos los Android. */
+    override val puedeEscanearQr: Boolean get() = true
+
+    /**
+     * Abre el lector de QR de Google (Google Code Scanner). Es una pantalla de Google Play
+     * Services: la app NO necesita el permiso de cámara y nunca ve la imagen, solo el texto.
+     * La primera vez puede tardar unos segundos mientras Play Services descarga el lector.
+     *
+     * startScan() avisa con "listeners" (callbacks); suspendCancellableCoroutine los convierte
+     * en una función suspend: espera a que llegue el resultado y lo devuelve.
+     *  - Éxito: el texto del QR.  - Cancelado (botón atrás): null.  - Falla: lanza la excepción.
+     */
+    override suspend fun escanearQr(): String? = suspendCancellableCoroutine { cont ->
+        val opciones = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)   // solo QR: más rápido y sin lecturas falsas
+            .enableAutoZoom()                            // acerca solo si el QR se ve pequeño
+            .build()
+        GmsBarcodeScanning.getClient(activity, opciones).startScan()
+            .addOnSuccessListener { codigo -> if (cont.isActive) cont.resume(codigo.rawValue) }
+            .addOnCanceledListener { if (cont.isActive) cont.resume(null) }
+            .addOnFailureListener { error -> if (cont.isActive) cont.resumeWithException(error) }
     }
 
     override fun sonar() {

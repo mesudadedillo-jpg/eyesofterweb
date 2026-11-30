@@ -1,0 +1,64 @@
+@*
+    Lo que ve el TUTOR al escanear el QR del especialista (con la app o con la cámara).
+    Elige a cuál de sus alumnos corresponde y acepta compartir. Solo aparecen SUS alumnos con
+    un caso abierto (C-RC-06). Funciona igual en el teléfono (diseño de una columna).
+*@
+@{
+    ViewData["Title"] = "Compartir resultado con el especialista";
+    SolicitudResultados s = ViewBag.Solicitud;
+    List<Caso> casos = ViewBag.Casos;
+}
+<div class="mx-auto" style="max-width:38rem">
+    <h1 class="h4">Compartir resultado con el especialista</h1>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body d-flex gap-3 align-items-center">
+            <span class="icono-dato fs-3" aria-hidden="true"><i class="bi bi-hospital"></i></span>
+            <div>
+                <div class="fw-semibold">@s.Especialista?.NombreCompleto</div>
+                <div class="small text-body-secondary">@s.Clinica?.Nombre · @s.Clinica?.Direccion</div>
+                <span class="badge text-bg-success mt-1"><i class="bi bi-patch-check me-1" aria-hidden="true"></i>Clínica asociada al programa</span>
+            </div>
+        </div>
+    </div>
+
+    @if (casos.Count == 0)
+    {
+        <div class="alert alert-info" role="status">
+            Ninguno de tus alumnos tiene un resultado en seguimiento. Solo se comparten los resultados en amarillo o rojo que todavía no se cierran.
+        </div>
+        <a asp-controller="MisHijos" asp-action="Index" class="btn btn-outline-primary">Ir a mis alumnos</a>
+    }
+    else
+    {
+        <form asp-action="Compartir" method="post" class="card card-body shadow-sm">
+            <input type="hidden" name="codigo" value="@s.Codigo" />
+            <div asp-validation-summary="All" class="alert alert-danger py-2" role="alert"></div>
+
+            <fieldset class="mb-3">
+                <legend class="h6">¿De cuál de tus alumnos es la consulta?</legend>
+                @foreach (var c in casos)
+                {
+                    var idRadio = $"caso{c.Id}";
+                    <div class="form-check border rounded p-3 ps-5 mb-2">
+                        <input class="form-check-input" type="radio" name="casoId" id="@idRadio" value="@c.Id" @(casos.Count == 1 ? "checked" : "") required />
+                        <label class="form-check-label w-100" for="@idRadio">
+                            <span class="fw-semibold">@c.Alumno?.NombreCompleto</span>
+                            <span class="small text-body-secondary d-block">@c.Alumno?.GradoGrupo · tamizaje del @c.FechaDeteccion.ToString("dd/MM/yyyy")</span>
+                            <partial name="_Semaforo" model="c.Semaforo" />
+                        </label>
+                    </div>
+                }
+            </fieldset>
+
+            <p class="small mb-2">El especialista verá: nombre y grado del alumno, fecha y resultado del tamizaje (semáforo y agudeza visual), observaciones de la escuela y el seguimiento del caso. <strong>No es un diagnóstico médico.</strong></p>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="acepto" id="acepto" value="true" required />
+                <label class="form-check-label" for="acepto">
+                    Estoy de acuerdo en compartir el resultado con este especialista, conforme a los
+                    <a asp-controller="Privacidad" asp-action="Terminos" target="_blank" rel="noopener">términos y condiciones</a>.
+                </label>
+            </div>
+            <button type="submit" class="btn btn-marca"><i class="bi bi-share me-1" aria-hidden="true"></i>Compartir resultado</button>
+        </form>
+    }
+</div>

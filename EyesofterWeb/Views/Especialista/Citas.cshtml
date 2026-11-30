@@ -1,0 +1,106 @@
+@model List<Cita>
+@*
+    Citas agendadas en la clínica del especialista y su seguimiento.
+    - Filtros por estado (pestañas). Sin filtro: pendientes (por confirmar y confirmadas).
+    - Acciones según el estado: Confirmar (puede ajustar fecha y horario), Atendida, Cancelar.
+    Cada cita es una tarjeta con una fila de la cuadrícula de Bootstrap: en computadora se ve
+    en columnas y en el teléfono las columnas se apilan solas (col-md-*), sin tablas que se
+    salgan de la pantalla. "Cancelar" pide confirmación con data-confirmar (lo maneja site.js).
+*@
+@{
+    ViewData["Title"] = "Citas agendadas";
+    Clinica clinica = ViewBag.Clinica;
+    EstadoCita? estado = ViewBag.Estado;
+    bool todas = ViewBag.Todas;
+    string Pestana(EstadoCita? e, bool t = false) => (e == estado && t == todas) ? " active" : "";
+    var hoy = DateTime.Today;
+    var cultura = new System.Globalization.CultureInfo("es-MX");
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Citas agendadas</h1>
+        <p class="text-body-secondary small mb-0">@clinica.Nombre</p>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 flex-wrap gap-1" aria-label="Filtrar citas por estado">
+    <li class="nav-item"><a class="nav-link@(Pestana(null))" asp-action="Citas">Pendientes</a></li>
+    <li class="nav-item"><a class="nav-link@(Pestana(EstadoCita.Solicitada))" asp-action="Citas" asp-route-estado="Solicitada">Por confirmar</a></li>
+    <li class="nav-item"><a class="nav-link@(Pestana(EstadoCita.Confirmada))" asp-action="Citas" asp-route-estado="Confirmada">Confirmadas</a></li>
+    <li class="nav-item"><a class="nav-link@(Pestana(EstadoCita.Atendida))" asp-action="Citas" asp-route-estado="Atendida">Atendidas</a></li>
+    <li class="nav-item"><a class="nav-link@(Pestana(EstadoCita.Cancelada))" asp-action="Citas" asp-route-estado="Cancelada">Canceladas</a></li>
+    <li class="nav-item"><a class="nav-link@(Pestana(null, true))" asp-action="Citas" asp-route-todas="true">Todas</a></li>
+</ul>
+
+@if (Model.Count == 0)
+{
+    <div class="card card-body shadow-sm text-body-secondary">
+        <p class="mb-0"><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>No hay citas en esta vista. Las familias solicitan citas desde la app o el portal.</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var ci in Model)
+        {
+            var vencida = ci.Estado == EstadoCita.Confirmada && ci.FechaPreferida < hoy;
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-4">
+                            <a asp-action="Caso" asp-route-id="@ci.CasoId" class="fw-semibold">@ci.Caso?.Alumno?.NombreCompleto</a>
+                            <div class="small text-body-secondary">@ci.Caso?.Alumno?.GradoGrupo · Folio @ci.Caso?.Folio</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="fw-semibold">@ci.FechaPreferida.ToString("ddd dd/MM/yyyy", cultura)</div>
+                            <div class="small text-body-secondary">@(ci.Horario ?? "Sin horario")</div>
+                            @if (vencida) { <div class="small text-danger"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>La fecha ya pasó: márcala atendida o cancélala.</div> }
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <partial name="_EstadoCita" model="ci.Estado" />
+                            @if (ci.Caso is not null) { <div class="mt-1"><partial name="_Semaforo" model="ci.Caso.Semaforo" /></div> }
+                        </div>
+                        <div class="col-md-3 text-md-end">
+                            @if (ci.Estado == EstadoCita.Solicitada)
+                            {
+                                @* Confirmar en un desplegable: permite ajustar la fecha y el horario. *@
+                                <details class="d-inline-block text-start">
+                                    <summary class="btn btn-sm btn-marca">Confirmar</summary>
+                                    <form asp-action="CambiarCita" method="post" class="card card-body shadow-sm mt-2" style="min-width:15rem">
+                                        <input type="hidden" name="id" value="@ci.Id" />
+                                        <input type="hidden" name="estado" value="Confirmada" />
+                                        <label class="form-label small" for="fecha@(ci.Id)">Fecha</label>
+                                        <input type="date" class="form-control form-control-sm mb-2" id="fecha@(ci.Id)" name="fecha" value="@ci.FechaPreferida.ToString("yyyy-MM-dd")" min="@hoy.ToString("yyyy-MM-dd")" />
+                                        <label class="form-label small" for="horario@(ci.Id)">Horario</label>
+                                        <input type="text" class="form-control form-control-sm mb-2" id="horario@(ci.Id)" name="horario" value="@ci.Horario" maxlength="20" placeholder="Ej. 10:30" />
+                                        <button type="submit" class="btn btn-sm btn-marca">Confirmar cita</button>
+                                    </form>
+                                </details>
+                            }
+                            @if (ci.Estado == EstadoCita.Confirmada)
+                            {
+                                <form asp-action="CambiarCita" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@ci.Id" />
+                                    <input type="hidden" name="estado" value="Atendida" />
+                                    <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Atendida</button>
+                                </form>
+                            }
+                            @if (ci.Estado is EstadoCita.Solicitada or EstadoCita.Confirmada)
+                            {
+                                <form asp-action="CambiarCita" method="post" class="d-inline" data-confirmar="¿Cancelar esta cita? Se avisará al tutor.">
+                                    <input type="hidden" name="id" value="@ci.Id" />
+                                    <input type="hidden" name="estado" value="Cancelada" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(ci.Comentario))
+                    {
+                        <p class="small mb-0 mt-2"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>@ci.Comentario</p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

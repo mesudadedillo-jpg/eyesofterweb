@@ -25,6 +25,19 @@ interface Telefono {
 
     /** Evita que la pantalla se apague mientras corre un ejercicio. */
     fun mantenerPantallaEncendida(activa: Boolean)
+
+    /**
+     * Abre el lector de códigos QR y devuelve el texto que trae el código, o null si el
+     * usuario canceló. Lanza una excepción si el lector no se pudo abrir.
+     * Se usa para escanear el QR que genera el especialista en el portal.
+     *
+     * Tiene una implementación por defecto (null) para que las otras plataformas y el
+     * teléfono falso de las capturas compilen sin cambios: solo Android la sobrescribe.
+     */
+    suspend fun escanearQr(): String? = null
+
+    /** true si esta plataforma puede escanear QR (para mostrar u ocultar el botón). */
+    val puedeEscanearQr: Boolean get() = false
 }
 
 val LocalTelefono = staticCompositionLocalOf<Telefono?> { null }

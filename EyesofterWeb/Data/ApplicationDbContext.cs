@@ -50,6 +50,7 @@ namespace EyesofterWeb.Data
         public DbSet<Caso> Casos => Set<Caso>();
         public DbSet<EventoCaso> EventosCaso => Set<EventoCaso>();
         public DbSet<Pase> Pases => Set<Pase>();
+        public DbSet<SolicitudResultados> SolicitudesResultados => Set<SolicitudResultados>();
         public DbSet<Atencion> Atenciones => Set<Atencion>();
         public DbSet<Comprobante> Comprobantes => Set<Comprobante>();
         public DbSet<Cita> Citas => Set<Cita>();
@@ -214,6 +215,21 @@ namespace EyesofterWeb.Data
                 e.Property(p => p.Estado).HasConversion<string>().HasMaxLength(12);
                 e.HasOne(p => p.Caso).WithMany(c => c.Pases).HasForeignKey(p => p.CasoId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(p => p.Clinica).WithMany().HasForeignKey(p => p.ClinicaId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Código QR que genera el especialista y escanea el tutor (reemplaza al pase del tutor).
+            builder.Entity<SolicitudResultados>(e =>
+            {
+                e.ToTable("solicitudes_resultados");
+                e.HasIndex(s => s.Codigo).IsUnique();
+                // El panel del especialista busca "lo compartido con mi clínica".
+                e.HasIndex(s => new { s.ClinicaId, s.Estado });
+                e.Property(s => s.Estado).HasConversion<string>().HasMaxLength(12);
+                // Si se borra la cuenta del especialista o la clínica, sus códigos ya no sirven.
+                e.HasOne(s => s.Especialista).WithMany().HasForeignKey(s => s.EspecialistaId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(s => s.Clinica).WithMany().HasForeignKey(s => s.ClinicaId).OnDelete(DeleteBehavior.Cascade);
+                // Si se borra el caso, el código se conserva (historial) pero sin caso.
+                e.HasOne(s => s.Caso).WithMany(c => c.Solicitudes).HasForeignKey(s => s.CasoId).OnDelete(DeleteBehavior.SetNull);
             });
 
             builder.Entity<Atencion>(e =>

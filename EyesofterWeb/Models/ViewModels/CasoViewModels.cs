@@ -103,10 +103,8 @@ namespace EyesofterWeb.Models.ViewModels
     {
         public Caso Caso { get; set; } = null!;
         public List<ComprobanteResumen> Comprobantes { get; set; } = new();
-        public Pase? PaseVigente { get; set; }
         public bool PuedeCerrar { get; set; }
         public string? MotivoNoCierre { get; set; }
-        public string? UrlPase { get; set; }
     }
 
     /// <summary>Atención registrada por el especialista al leer el QR (W-RFN-11).</summary>

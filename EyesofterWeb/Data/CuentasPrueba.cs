@@ -110,13 +110,8 @@ namespace EyesofterWeb.Data
                 await db.SaveChangesAsync();
             }
 
-            // El especialista de prueba siempre tiene un pase vigente que validar.
-            var casoConPase = await db.Casos.FirstOrDefaultAsync(c => c.AlumnoId == hijo.Id && c.ClinicaId == clinica.Id && c.Estado != EstadoCaso.Cerrado);
-            if (casoConPase is not null && !await db.Pases.AnyAsync(p => p.CasoId == casoConPase.Id && p.Estado == EstadoPase.Vigente && p.ExpiraEn > DateTime.UtcNow))
-            {
-                db.Pases.Add(new Pase { CasoId = casoConPase.Id, ClinicaId = clinica.Id, Codigo = Servicios.Expedientes.NuevoCodigoPase(), ExpiraEn = DateTime.UtcNow.AddDays(60) });
-                await db.SaveChangesAsync();
-            }
+            // Ya no se crea un pase de prueba: ahora el especialista genera su QR en el portal
+            // (Pases → Generar QR) y el tutor de prueba lo escanea.
 
             var escuelaId = escuela.Id;
             await AsegurarCuentaAsync(userManager, logger, Correo(correoBase, "direccion"), "Dirección de prueba", password, Roles.Administrador,

@@ -84,8 +84,12 @@ namespace EyesofterWeb.Models
 
     public enum OrigenAtencion
     {
-        /// <summary>El especialista escaneó el QR en una clínica asociada (W-RFN-11).</summary>
-        [Display(Name = "Pase con QR")]
+        /// <summary>
+        /// La registró el especialista de una clínica asociada desde su panel (W-RFN-11).
+        /// El valor se sigue llamando PaseQr porque así está guardado en la base y lo lee el
+        /// servidor de la app; solo cambia el texto que se muestra.
+        /// </summary>
+        [Display(Name = "Clínica asociada (QR)")]
         PaseQr,
         /// <summary>Enfermería la registró a partir del comprobante validado (W-RFN-10).</summary>
         [Display(Name = "Registro manual")]

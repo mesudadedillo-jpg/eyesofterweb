@@ -1,0 +1,14 @@
+@* Confirmación para el tutor: el resultado ya está en la pantalla del especialista. *@
+@{
+    ViewData["Title"] = "Resultado compartido";
+    SolicitudResultados s = ViewBag.Solicitud;
+}
+<div class="mx-auto text-center" style="max-width:34rem">
+    <div class="alert alert-success" role="status">
+        <i class="bi bi-check-circle-fill fs-1 d-block mb-2" aria-hidden="true"></i>
+        <h1 class="h5">¡Listo!</h1>
+        <p class="mb-0">Compartiste el resultado de <strong>@ViewBag.Alumno</strong> con @s.Especialista?.NombreCompleto (@s.Clinica?.Nombre). Ya aparece en su pantalla.</p>
+    </div>
+    <p class="small text-body-secondary">Cuando el especialista registre la atención, te avisaremos en la app y en el portal.</p>
+    <a asp-controller="MisHijos" asp-action="Index" class="btn btn-marca">Ir a mis alumnos</a>
+</div>

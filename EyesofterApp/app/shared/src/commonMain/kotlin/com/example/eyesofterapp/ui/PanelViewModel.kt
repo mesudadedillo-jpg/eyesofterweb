@@ -164,7 +164,6 @@ class PanelViewModel(
                     val cuando = ahoraIso()
                     almacen.guardarTamizajes(usuarioId, r.data, cuando)
                     _state.update { it.copy(tamizajes = r.data, sinConexion = false, actualizadoEn = cuando, error = null) }
-                    descargarPases(r.data)
                 }
                 is ResultadoRed.SinConexion, is ResultadoRed.Timeout, is ResultadoRed.ServidorInalcanzable ->
                     _state.update { it.copy(sinConexion = true) }
@@ -180,17 +179,8 @@ class PanelViewModel(
         }
     }
 
-    /** Guarda el QR de cada pase vigente para mostrarlo sin conexión (M-RFNN-03). */
-    private suspend fun descargarPases(lista: List<TamizajeDto>) {
-        for (t in lista) {
-            val pase = t.caso?.pase?.takeIf { it.vigente } ?: continue
-            if (_state.value.pases.containsKey(pase.codigo)) continue
-            val png = almacen.leerPase(usuarioId, pase.codigo)
-                ?: (api.pasePng(t.id) as? ResultadoRed.Exito)?.data?.also { almacen.guardarPase(usuarioId, pase.codigo, it) }
-                ?: continue
-            _state.update { it.copy(pases = it.pases + (pase.codigo to png)) }
-        }
-    }
+    // Ya no se descargan los PNG del pase médico: el pase se reemplazó por el código QR que
+    // genera el especialista y que el tutor escanea (ver EscanerEspecialista.kt).
 
     private fun pasesGuardados(lista: List<TamizajeDto>): Map<String, ByteArray> =
         lista.mapNotNull { t -> t.caso?.pase?.codigo?.let { c -> almacen.leerPase(usuarioId, c)?.let { c to it } } }.toMap()
@@ -252,8 +242,13 @@ class PanelViewModel(
                     val nuevos = _state.value.tamizajes.map { if (it.id == tamizajeId) r.data.tamizaje else it }
                     almacen.guardarTamizajes(usuarioId, nuevos, ahoraIso())
                     _state.update { it.copy(enviando = false, tamizajes = nuevos) }
-                    descargarPases(listOf(r.data.tamizaje))
-                    alTerminar(r.data.mensaje)
+                    // SUPOSICIÓN: el servidor de la app (Ktor) todavía responde "Muestra este pase…"
+                    // para clínicas asociadas. Mientras se actualiza, la app usa su propio mensaje.
+                    alTerminar(
+                        if (r.data.tamizaje.caso?.clinicaAsociada == true)
+                            "Listo. En la consulta, escanea el código QR del especialista para compartirle el resultado."
+                        else r.data.mensaje
+                    )
                 }
                 else -> _state.update { it.copy(enviando = false, mensaje = r.aMensajeUsuario()) }
             }
