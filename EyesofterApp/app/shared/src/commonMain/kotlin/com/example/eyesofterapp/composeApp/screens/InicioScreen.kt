@@ -127,7 +127,7 @@ private fun subtitulo(rol: Role) = when (rol) {
     Role.SUPERVISOR -> "Seguimiento de avisos a las familias y comprobantes por revisar."
     Role.ADMINISTRADOR -> "Vista general del programa de tamizaje visual."
     Role.ALUMNO -> "Pequeños hábitos para cuidar tus ojos todos los días."
-    Role.DOCTOR -> "Directorio de clínicas del programa."
+    Role.DOCTOR -> "Tu código QR, tus citas y los casos de tu clínica están en el portal."
     Role.DESCONOCIDO -> ""
 }
 
@@ -185,6 +185,12 @@ private fun ColumnScope.PanelTutor(state: PanelUiState, onAbrir: (Screen) -> Uni
         state.tamizajes.drop(1).forEachIndexed { i, t ->
             FilaTamizaje(t, Modifier.aparecer(5 + i.coerceAtMost(4))) { onAbrir(Screen.Tamizaje(t.id)) }
         }
+    }
+
+    // Escanear el QR que muestra el especialista en la consulta (solo si hay un caso abierto:
+    // los resultados en verde no requieren seguimiento y no hay nada que compartir).
+    if (state.tamizajes.any { it.caso?.cerrado == false }) {
+        EscanerEspecialista(Modifier.aparecer(5))
     }
 
     EyesEtiqueta("Accesos rápidos", EyesColors.TextoTenue)
@@ -312,14 +318,24 @@ private fun ColumnScope.PanelAlumno(onAbrir: (Screen) -> Unit) {
 @Composable
 private fun ColumnScope.PanelEspecialista(onAbrir: (Screen) -> Unit) {
     AccesoRapido(EyesIconos.Lugar, "Directorio de clínicas", "Asociadas al programa primero", Modifier.fillMaxWidth().aparecer(4)) { onAbrir(Screen.Opticas(soloAsociadas = true)) }
+    // El especialista trabaja en el portal web (ahí genera el QR que escanea la familia).
+    // Antes este botón abría "Leer pase médico", que ya no existe.
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     EyesTarjeta(Modifier.fillMaxWidth().aparecer(5)) {
-        Text("Leer pase médico", style = MaterialTheme.typography.titleMedium, color = EyesColors.Texto)
+        Text("Código QR para la familia", style = MaterialTheme.typography.titleMedium, color = EyesColors.Texto)
         Text(
-            "El QR del pase se valida en el portal con tu cuenta: ahí se revisa que sea para tu clínica, que no haya vencido y que no se haya usado, y registras la atención.",
+            "Genera tu código en el portal y muéstralo al tutor: al escanearlo con su app, te comparte el resultado de su hijo y se abre en tu pantalla.",
             style = MaterialTheme.typography.bodyMedium, color = EyesColors.TextoSecundario
         )
-        EyesBotonPrincipal("Abrir el lector en el portal", onClick = { uri.openUri("$URL_PORTAL/Pases/Escanear") })
+        EyesBotonPrincipal("Generar código QR", onClick = { uri.openUri("$URL_PORTAL/Pases") })
+    }
+    EyesTarjeta(Modifier.fillMaxWidth().aparecer(6)) {
+        Text("Citas y casos", style = MaterialTheme.typography.titleMedium, color = EyesColors.Texto)
+        Text(
+            "Confirma las citas que solicitan las familias y da seguimiento a los casos asociados a tu clínica.",
+            style = MaterialTheme.typography.bodyMedium, color = EyesColors.TextoSecundario
+        )
+        EyesBotonPrincipal("Abrir mi panel en el portal", onClick = { uri.openUri("$URL_PORTAL/Especialista") })
     }
 }
 

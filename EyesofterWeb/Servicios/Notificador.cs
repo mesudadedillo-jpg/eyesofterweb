@@ -55,6 +55,18 @@ namespace EyesofterWeb.Servicios
             return cuentas.Count;
         }
 
+        /// <summary>
+        /// A los especialistas activos de una clínica (por ejemplo, cuando un tutor solicita una
+        /// cita ahí). El especialista ve la cita en su panel y puede confirmarla.
+        /// </summary>
+        public async Task<int> AEspecialistasDeLaClinicaAsync(int clinicaId, string tipo, string titulo, string mensaje, IDictionary<string, string>? datos = null)
+        {
+            var especialistas = (await _usuarios.GetUsersInRoleAsync(Roles.Especialista))
+                .Where(u => u.Activo && u.ClinicaId == clinicaId).Select(u => u.Id).ToList();
+            foreach (var id in especialistas) AUsuario(id, tipo, titulo, mensaje, datos);
+            return especialistas.Count;
+        }
+
         /// <summary>Al personal de la escuela del alumno.</summary>
         public async Task<int> APersonalDelAlumnoAsync(string rol, int alumnoId, string tipo, string titulo, string mensaje, IDictionary<string, string>? datos = null)
         {

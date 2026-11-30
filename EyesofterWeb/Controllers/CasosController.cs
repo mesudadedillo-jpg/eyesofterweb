@@ -86,9 +86,11 @@ namespace EyesofterWeb.Controllers
                 .Include(c => c.Clinica)
                 .Include(c => c.Tamizaje)
                 .Include(c => c.Eventos)
-                .Include(c => c.Pases).ThenInclude(p => p.Clinica)
                 .Include(c => c.Atenciones).ThenInclude(a => a.Clinica)
                 .Include(c => c.Citas).ThenInclude(c => c.Clinica)
+                // Especialistas con los que el tutor compartió el resultado (QR del especialista).
+                .Include(c => c.Solicitudes.Where(s => s.Estado == EstadoSolicitud.Compartida)).ThenInclude(s => s.Clinica)
+                .Include(c => c.Solicitudes.Where(s => s.Estado == EstadoSolicitud.Compartida)).ThenInclude(s => s.Especialista)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (caso is null) return NotFound();
@@ -98,13 +100,10 @@ namespace EyesofterWeb.Controllers
             await _db.SaveChangesAsync();
 
             var (puede, motivo) = await _expedientes.PuedeCerrarAsync(caso.Id);
-            var vigente = caso.Pases.FirstOrDefault(p => p.EstaVigente);
             return View(new CasoDetalleViewModel
             {
                 Caso = caso,
                 Comprobantes = await ComprobantesDe(caso.Id),
-                PaseVigente = vigente,
-                UrlPase = vigente is null ? null : _documentos.UrlPase(vigente.Codigo),
                 PuedeCerrar = puede,
                 MotivoNoCierre = motivo
             });
@@ -272,23 +271,16 @@ namespace EyesofterWeb.Controllers
                 await CargarClinicasAsync(modelo.ClinicaId);
                 return View(modelo);
             }
-            var pase = await _expedientes.AsignarDestinoAsync(caso, modelo.ClinicaId, modelo.NombreManual, Usuario);
+            var asociada = await _expedientes.AsignarDestinoAsync(caso, modelo.ClinicaId, modelo.NombreManual, Usuario);
             await _db.SaveChangesAsync();
-            await AvisarCambioAsync(caso, pase is null
-                ? $"Se registró la clínica de destino de {caso.Alumno!.Nombre}. Presenta el resumen del tamizaje en la consulta."
-                : $"Ya está listo el pase médico de {caso.Alumno!.Nombre}. Muéstralo en la clínica.");
+            await AvisarCambioAsync(caso, asociada
+                ? $"Se registró la clínica de destino de {caso.Alumno!.Nombre}. En la consulta, escanea con la app el código QR que te mostrará el especialista."
+                : $"Se registró la clínica de destino de {caso.Alumno!.Nombre}. Presenta el resumen del tamizaje en la consulta.");
             await _db.SaveChangesAsync();
-            TempData["Exito"] = pase is null ? "Destino guardado: la clínica no es asociada, se entrega el resumen del tamizaje." : "Destino guardado y pase médico con QR generado.";
+            TempData["Exito"] = asociada
+                ? "Destino guardado. En la consulta, el tutor escaneará el QR del especialista para compartirle el resultado."
+                : "Destino guardado: la clínica no es asociada, se entrega el resumen del tamizaje.";
             return RedirectToAction(nameof(Details), new { id = caso.Id });
-        }
-
-        public async Task<IActionResult> PasePdf(int id)
-        {
-            var pase = await _db.Pases.Include(p => p.Clinica).Include(p => p.Caso).ThenInclude(c => c!.Alumno)
-                .Where(p => p.CasoId == id && p.Estado == EstadoPase.Vigente).OrderByDescending(p => p.CreadoEn).FirstOrDefaultAsync();
-            if (pase is null) return NotFound();
-            var convenio = await _expedientes.ConvenioVigenteAsync(pase.Caso!.AlumnoId, pase.ClinicaId);
-            return File(_documentos.PdfPase(pase, pase.Caso!, convenio), "application/pdf", $"pase-{pase.Caso!.Folio}.pdf");
         }
 
         public async Task<IActionResult> ResumenPdf(int id)
@@ -298,12 +290,6 @@ namespace EyesofterWeb.Controllers
             return File(_documentos.PdfResumen(caso), "application/pdf", $"resumen-{caso.Folio}.pdf");
         }
 
-        public async Task<IActionResult> QrPase(int id)
-        {
-            var pase = await _db.Pases.Where(p => p.CasoId == id && p.Estado == EstadoPase.Vigente).OrderByDescending(p => p.CreadoEn).FirstOrDefaultAsync();
-            if (pase is null) return NotFound();
-            return File(_documentos.QrPng(_documentos.UrlPase(pase.Codigo)), "image/png");
-        }
 
         // ---------- Atención en clínica NO asociada a partir del comprobante validado (W-RFN-10) ----------
 

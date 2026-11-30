@@ -1,0 +1,86 @@
+@model SolicitudResultados?
+@*
+    Pantalla del especialista para generar el código QR.
+    - Sin código vigente: botón "Generar código QR".
+    - Con código vigente: el QR grande, el código para escribir a mano y un aviso que se
+      actualiza solo. El script codigo-especialista.js pregunta al servidor cada 3 s si el
+      tutor ya compartió; en cuanto lo hace, abre los resultados del alumno.
+    El script va en un archivo aparte porque la política de seguridad (CSP) no permite
+    JavaScript dentro de la página.
+*@
+@{
+    ViewData["Title"] = "Código QR para la familia";
+    Clinica? clinica = ViewBag.Clinica;
+    bool habilitado = ViewBag.Habilitado;
+}
+<h1 class="h3">Código QR para la familia</h1>
+
+@if (!habilitado)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>
+        @(clinica is null ? "Tu cuenta no está vinculada a ninguna clínica." : $"{clinica.Nombre} no está asociada al programa o está desactivada.")
+        Solo los especialistas de clínicas asociadas y activas pueden generar el código. Comunícate con la escuela.
+    </div>
+}
+else if (Model is null)
+{
+    <p class="text-body-secondary">@clinica!.Nombre · Genera un código y pide al tutor que lo escanee con la app EYESOFTER. Al escanearlo, elige a su alumno y te comparte el resultado del tamizaje.</p>
+    <div class="card shadow-sm" style="max-width:34rem">
+        <div class="card-body">
+            <ol class="mb-3">
+                <li>Pulsa <strong>Generar código QR</strong>.</li>
+                <li>Muestra la pantalla al tutor; él lo escanea con la app (botón <em>Escanear QR del especialista</em>).</li>
+                <li>Cuando acepte, aquí se abrirán los resultados del alumno.</li>
+            </ol>
+            <form asp-action="Generar" method="post">
+                <button type="submit" class="btn btn-marca"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Generar código QR</button>
+            </form>
+            <p class="small text-body-secondary mt-2 mb-0">El código vence a los pocos minutos y sirve una sola vez.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4 align-items-start" id="codigoEspecialista"
+         data-url-estado="@Url.Action("Estado", new { id = Model.Id })"
+         data-segundos="@Math.Max(0, (int)(Model.ExpiraEn - DateTime.UtcNow).TotalSeconds)">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <img src="@Url.Action("Qr", new { id = Model.Id })" alt="Código QR para que el tutor comparta el resultado de su alumno" class="qr-pase mb-2" width="280" height="280" />
+                    <div class="codigo-pase">@EyesofterWeb.Servicios.Documentos.CodigoLegible(Model.Codigo)</div>
+                    <div class="small text-body-secondary">@clinica!.Nombre</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-7">
+            @* role="status" + aria-live: el lector de pantalla anuncia los cambios de estado. *@
+            <div class="alert alert-info d-flex gap-2 align-items-center" role="status" aria-live="polite" id="estadoCodigo">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>Esperando a que el tutor escanee el código… <span id="tiempoRestante"></span></span>
+            </div>
+            <ul class="small text-body-secondary">
+                <li>El tutor lo escanea con la app EYESOFTER o con la cámara de su teléfono.</li>
+                <li>Si el tutor no ha iniciado sesión, se le pedirá su cuenta y después volverá a esta solicitud.</li>
+                <li>Si vence, genera uno nuevo: el anterior deja de servir.</li>
+            </ul>
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="Generar" method="post">
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Generar otro código</button>
+                </form>
+                <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-outline-secondary">Cancelar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+<p class="mt-4"><a asp-controller="Especialista" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al panel</a></p>
+
+@section Scripts {
+    @if (Model is not null)
+    {
+        <script src="~/js/codigo-especialista.js" asp-append-version="true"></script>
+    }
+}

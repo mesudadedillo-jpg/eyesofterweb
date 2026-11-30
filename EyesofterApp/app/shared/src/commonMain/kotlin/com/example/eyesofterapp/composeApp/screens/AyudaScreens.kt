@@ -89,7 +89,7 @@ fun ConsentimientoScreen(
                         "Usamos los datos solo para el programa de salud visual de la escuela.",
                         "Los resultados son preventivos, no un diagnóstico médico.",
                         "Los datos de salud se guardan cifrados y solo los ve el personal autorizado.",
-                        "Si eliges una clínica asociada, ella recibe el pase con los datos mínimos para atenderlo.",
+                        "El especialista de una clínica asociada solo ve el resultado si tú escaneas su QR y aceptas compartirlo.",
                         "Puedes pedir acceso, corrección o cancelación de tus datos (derechos ARCO) en la escuela.",
                     ).forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium, color = EyesColors.Texto) }
                     Row {
@@ -124,10 +124,11 @@ fun GuiaScreen(rol: Role, onVolver: () -> Unit) {
         Role.CLIENTE -> listOf(
             Triple(EyesIconos.Campana, "Te llega un aviso", "Cuando Enfermería registra la revisión visual de tu hijo, recibes una notificación. Tócala para ver el resultado."),
             Triple(EyesIconos.Ojo, "Revisa el semáforo", "Verde: todo bien. Amarillo: conviene revisarlo con calma. Rojo: que lo vea un especialista pronto. No es un diagnóstico."),
-            Triple(EyesIconos.Lugar, "Elige a dónde llevarlo", "En el resultado, elige una clínica. Las asociadas al programa te dan un pase médico con QR; si eliges otra, te damos el resumen del tamizaje."),
+            Triple(EyesIconos.Lugar, "Elige a dónde llevarlo", "En el resultado, elige una clínica. Si es asociada al programa, en la consulta escaneas el QR del especialista; si eliges otra, te damos el resumen del tamizaje."),
+            Triple(EyesIconos.Qr, "Escanea el QR del especialista", "En la consulta, toca «Escanear QR del especialista», elige a tu hijo y acepta: el especialista verá su resultado en su pantalla."),
             Triple(EyesIconos.Reloj, "Pide cita", "Desde el resultado puedes pedir cita. Enfermería y la clínica reciben tu solicitud."),
             Triple(EyesIconos.Camara, "Sube la receta o los lentes", "Toma una foto de la receta o del comprobante de lentes. Enfermería lo revisa y cierra el caso."),
-            Triple(EyesIconos.Documento, "Sin internet también", "El último resultado, el pase y el resumen se guardan en tu teléfono. Si subes una foto sin señal, se envía sola después."),
+            Triple(EyesIconos.Documento, "Sin internet también", "El último resultado y el resumen se guardan en tu teléfono. Si subes una foto sin señal, se envía sola después."),
         )
         Role.SUPERVISOR, Role.ADMINISTRADOR -> listOf(
             Triple(EyesIconos.Grupo, "Seguimiento", "Ve qué familias ya leyeron su resultado y por dónde les llegó (push o correo). A los 3 días sin leer, el sistema reenvía y te avisa."),
@@ -141,7 +142,8 @@ fun GuiaScreen(rol: Role, onVolver: () -> Unit) {
         )
         else -> listOf(
             Triple(EyesIconos.Lugar, "Directorio", "Consulta las clínicas y ópticas del programa; las asociadas aparecen primero."),
-            Triple(EyesIconos.Documento, "Pases médicos", "Para validar el QR de un pase y registrar la atención, entra al portal web con tu cuenta (Pases → Leer pase)."),
+            Triple(EyesIconos.Qr, "Código QR para la familia", "En el portal web genera tu código QR (Generar QR) y muéstralo al tutor; cuando lo escanee verás el resultado de su hijo."),
+            Triple(EyesIconos.Reloj, "Citas y casos", "En tu panel del portal confirmas citas, das seguimiento a los casos de tu clínica y registras la atención."),
         )
     }
     Column(Modifier.fillMaxSize().background(EyesColors.Fondo)) {

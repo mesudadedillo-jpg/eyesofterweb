@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.kotlinx.serializationJson)
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.fragment)
+    implementation(libs.play.services.code.scanner)   // escanear el QR del especialista
     debugImplementation(libs.compose.uiTooling)
 }
 

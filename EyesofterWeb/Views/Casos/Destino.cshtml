@@ -1,7 +1,7 @@
 @model DestinoViewModel
 @{ ViewData["Title"] = "Clínica de destino"; }
 <h1 class="h3">Clínica de destino</h1>
-<p class="text-body-secondary">Caso <code>@Model.Folio</code> · @Model.Alumno. Si la clínica está asociada y activa se genera el pase médico con QR; si no, solo el resumen del tamizaje.</p>
+<p class="text-body-secondary">Caso <code>@Model.Folio</code> · @Model.Alumno. Si la clínica está asociada y activa, en la consulta el tutor escaneará el QR del especialista para compartirle el resultado; si no, se entrega el resumen del tamizaje.</p>
 <form asp-action="Destino" method="post" class="card card-body shadow-sm">
     <div asp-validation-summary="All" class="alert alert-danger py-2" role="alert"></div>
     <input type="hidden" asp-for="CasoId" />

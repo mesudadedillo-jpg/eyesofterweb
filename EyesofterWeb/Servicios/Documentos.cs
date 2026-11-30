@@ -11,7 +11,7 @@ namespace EyesofterWeb.Servicios
 {
     /// <summary>
     /// Documentos descargables:
-    ///  - Pase médico con QR y resumen del tamizaje en PDF para imprimir (W-RI-04, C-RFN-05/06).
+    ///  - Código QR que muestra el especialista y resumen del tamizaje en PDF (W-RI-04, C-RFN-06).
     ///  - Dashboard y lista de casos en PDF y Excel (W-RI-03).
     /// </summary>
     public class Documentos
@@ -22,8 +22,11 @@ namespace EyesofterWeb.Servicios
 
         public Documentos(IOptions<OpcionesEyesofter> opciones) => _opciones = opciones.Value;
 
-        /// <summary>El QR lleva la dirección del portal: cualquier cámara lo abre en la página de validación.</summary>
-        public string UrlPase(string codigo) => $"{_opciones.UrlWeb.TrimEnd('/')}/Pases/Validar?codigo={codigo}";
+        /// <summary>
+        /// Lo que lleva el QR del especialista: la dirección del portal donde el tutor comparte el
+        /// resultado. La app EYESOFTER la reconoce al escanearla; cualquier otra cámara también la abre.
+        /// </summary>
+        public string UrlCompartir(string codigo) => $"{_opciones.UrlWeb.TrimEnd('/')}/Pases/Compartir?codigo={codigo}";
 
         public byte[] QrPng(string contenido, int pixelesPorModulo = 10)
         {
@@ -35,49 +38,6 @@ namespace EyesofterWeb.Servicios
         /// <summary>Código en grupos de 4 para dictarlo o escribirlo a mano.</summary>
         public static string CodigoLegible(string codigo) =>
             string.Join("-", Enumerable.Range(0, (codigo.Length + 3) / 4).Select(i => codigo.Substring(i * 4, Math.Min(4, codigo.Length - i * 4))));
-
-        public byte[] PdfPase(Pase pase, Caso caso, Convenio? convenio = null)
-        {
-            var qr = QrPng(UrlPase(pase.Codigo), 12);
-            var alumno = caso.Alumno!;
-            return Document.Create(doc => doc.Page(p =>
-            {
-                Pagina(p);
-                p.Content().Column(c =>
-                {
-                    c.Spacing(10);
-                    Encabezado(c, "Pase médico", "Programa de salud visual escolar");
-                    c.Item().Row(r =>
-                    {
-                        r.RelativeItem().Column(d =>
-                        {
-                            d.Spacing(4);
-                            Dato(d, "Alumno", alumno.NombreCompleto);
-                            Dato(d, "Grado y grupo", alumno.GradoGrupo);
-                            Dato(d, "Folio del caso", caso.Folio);
-                            Dato(d, "Fecha del tamizaje", caso.FechaDeteccion.ToString("dd/MM/yyyy"));
-                            Dato(d, "Resultado", $"{TextosSemaforo.Titulo(caso.Semaforo)} ({caso.Semaforo})");
-                            Dato(d, "Clínica asociada", pase.Clinica?.Nombre ?? "");
-                            Dato(d, "Dirección", pase.Clinica?.Direccion ?? "");
-                            Dato(d, "Válido hasta", pase.ExpiraEn.ToLocalTime().ToString("dd/MM/yyyy"));
-                            if (convenio is not null) Dato(d, "Convenio con la escuela", convenio.Beneficio);
-                        });
-                        r.ConstantItem(170).Column(q =>
-                        {
-                            q.Item().Image(qr);
-                            q.Item().AlignCenter().Text(CodigoLegible(pase.Codigo)).FontSize(10).Bold().LetterSpacing(0.05f);
-                        });
-                    });
-                    c.Item().PaddingTop(8).Background(Colors.Grey.Lighten4).Padding(10).Text(t =>
-                    {
-                        t.Span("Para la clínica: ").Bold();
-                        t.Span("escanee el código con la cámara o escriba el código en el portal EYESOFTER (Pases → Validar). " +
-                               "El pase es de un solo uso. Después de la consulta registre la atención en el mismo portal.");
-                    });
-                    c.Item().Text("Este documento no es un diagnóstico médico.").FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-            })).GeneratePdf();
-        }
 
         /// <summary>C-RFN-06: fecha, semáforo y observaciones, sin diagnóstico ni QR.</summary>
         public byte[] PdfResumen(Caso caso)

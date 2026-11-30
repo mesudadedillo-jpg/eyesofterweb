@@ -1,0 +1,184 @@
+@model CasoEspecialistaViewModel
+@*
+    Lo que ve el especialista de un caso asociado (también es a donde llega cuando el tutor
+    escanea su QR):
+      Columna izquierda: resultados del tamizaje, citas en su clínica y registro de atención.
+      Columna derecha: línea de tiempo del caso (seguimiento) y nota de seguimiento.
+    Los dos formularios usan prefijos ("NuevaAtencion.", "NuevaNota.") porque viven en la misma
+    página: así los mensajes de validación de uno no se mezclan con los del otro.
+*@
+@{
+    ViewData["Title"] = $"Caso {Model.Caso.Folio}";
+    var c = Model.Caso;
+    var cerrado = c.Estado == EstadoCaso.Cerrado;
+    var cultura = new System.Globalization.CultureInfo("es-MX");
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">@c.Alumno?.NombreCompleto</h1>
+        <p class="text-body-secondary small mb-0">Folio @c.Folio · @c.Alumno?.GradoGrupo · Estado: <strong>@c.Estado.Texto()</strong></p>
+    </div>
+    <partial name="_Semaforo" model="c.Semaforo" />
+</div>
+
+@if (Model.Convenio is { } convenio)
+{
+    <div class="alert alert-info d-flex gap-2" role="status">
+        <i class="bi bi-tag-fill fs-5" aria-hidden="true"></i>
+        <div><strong>Alumno con convenio de su escuela:</strong> @convenio.Beneficio</div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        @* ---------- Resultados del tamizaje ---------- *@
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-body"><h2 class="h6 mb-0"><i class="bi bi-eye me-1" aria-hidden="true"></i>Resultado del tamizaje escolar</h2></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Fecha</dt><dd class="col-7">@c.FechaDeteccion.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Resultado</dt><dd class="col-7"><partial name="_Semaforo" model="c.Semaforo" /></dd>
+                    <dt class="col-5">Agudeza (Snellen)</dt><dd class="col-7">OD @c.AgudezaOjoDerecho · OI @c.AgudezaOjoIzquierdo</dd>
+                    <dt class="col-5">Destino</dt><dd class="col-7">@(c.Clinica?.Nombre ?? c.ClinicaDestinoManual ?? "Sin elegir")</dd>
+                    <dt class="col-12">Observaciones de la escuela</dt><dd class="col-12">@(string.IsNullOrWhiteSpace(c.Observaciones) ? "—" : c.Observaciones)</dd>
+                </dl>
+                <p class="small text-body-secondary mb-0 mt-2">Es un tamizaje escolar, no un diagnóstico médico.</p>
+            </div>
+        </div>
+
+        @* ---------- Citas en su clínica ---------- *@
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-body"><h2 class="h6 mb-0"><i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Citas en tu clínica (@Model.Citas.Count)</h2></div>
+            @if (Model.Citas.Count == 0)
+            {
+                <div class="card-body small text-body-secondary">La familia no ha solicitado citas en tu clínica.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var ci in Model.Citas)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-semibold">@ci.FechaPreferida.ToString("ddd dd/MM/yyyy", cultura)@(ci.Horario is null ? "" : " · " + ci.Horario)</div>
+                                    @if (!string.IsNullOrWhiteSpace(ci.Comentario)) { <div class="small text-body-secondary">@ci.Comentario</div> }
+                                </div>
+                                <partial name="_EstadoCita" model="ci.Estado" />
+                            </div>
+                            @if (ci.Estado is EstadoCita.Solicitada or EstadoCita.Confirmada)
+                            {
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                    @foreach (var (destino, texto, clase) in ci.Estado == EstadoCita.Solicitada
+                                        ? new[] { (EstadoCita.Confirmada, "Confirmar", "btn-marca"), (EstadoCita.Cancelada, "Cancelar", "btn-outline-danger") }
+                                        : new[] { (EstadoCita.Atendida, "Atendida", "btn-success"), (EstadoCita.Cancelada, "Cancelar", "btn-outline-danger") })
+                                    {
+                                        <form asp-action="CambiarCita" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@ci.Id" />
+                                            <input type="hidden" name="estado" value="@destino" />
+                                            <input type="hidden" name="volverA" value="caso" />
+                                            <button type="submit" class="btn btn-sm @clase">@texto</button>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        @* ---------- Atenciones ya registradas por su clínica ---------- *@
+        @if (Model.Atenciones.Count > 0)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-body"><h2 class="h6 mb-0"><i class="bi bi-clipboard2-check me-1" aria-hidden="true"></i>Atenciones registradas</h2></div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in Model.Atenciones)
+                    {
+                        <li class="list-group-item">
+                            <div class="fw-semibold">@a.Fecha.ToString("dd/MM/yyyy")@(a.CorreccionOptica ? " · corrección óptica" : "")</div>
+                            <div class="small">@a.Valoracion</div>
+                            @if (!string.IsNullOrWhiteSpace(a.Indicaciones)) { <div class="small text-body-secondary">Indicaciones: @a.Indicaciones</div> }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @* ---------- Registrar atención (W-RFN-11) ---------- *@
+        @if (!cerrado)
+        {
+            <form asp-action="Atencion" method="post" class="card card-body shadow-sm mb-3">
+                <h2 class="h6"><i class="bi bi-clipboard2-plus me-1" aria-hidden="true"></i>Registrar la atención brindada</h2>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                <input type="hidden" asp-for="NuevaAtencion.CasoId" />
+                <div class="mb-3">
+                    <label asp-for="NuevaAtencion.Fecha" class="form-label requerido"></label>
+                    <input asp-for="NuevaAtencion.Fecha" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="NuevaAtencion.Fecha" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NuevaAtencion.Valoracion" class="form-label requerido"></label>
+                    <textarea asp-for="NuevaAtencion.Valoracion" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="NuevaAtencion.Valoracion" class="text-danger small"></span>
+                    <div class="form-text">Se guarda cifrada. La familia no la ve; solo el personal escolar y tu clínica.</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NuevaAtencion.Indicaciones" class="form-label"></label>
+                    <textarea asp-for="NuevaAtencion.Indicaciones" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="NuevaAtencion.Indicaciones" class="text-danger small"></span>
+                    <div class="form-text">La familia verá este texto: escríbelo sin términos técnicos.</div>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="NuevaAtencion.CorreccionOptica" class="form-check-input" />
+                    <label asp-for="NuevaAtencion.CorreccionOptica" class="form-check-label"></label>
+                </div>
+                <button type="submit" class="btn btn-marca">Registrar atención</button>
+            </form>
+        }
+    </div>
+
+    <div class="col-lg-7">
+        @* ---------- Línea de tiempo (seguimiento del caso) ---------- *@
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-body"><h2 class="h6 mb-0"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Seguimiento del caso (@c.Eventos.Count)</h2></div>
+            <div class="card-body">
+                <ol class="linea-tiempo mb-0">
+                    @foreach (var ev in c.Eventos.OrderBy(e => e.Fecha).ThenBy(e => e.Id))
+                    {
+                        <li>
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <strong>@ev.Tipo.Texto()</strong>
+                                <span class="small text-body-secondary">@ev.Fecha.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div>@ev.Descripcion</div>
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+
+        @if (!cerrado)
+        {
+            <form asp-action="Nota" method="post" class="card card-body shadow-sm">
+                <h2 class="h6"><i class="bi bi-journal-plus me-1" aria-hidden="true"></i>Agregar nota de seguimiento</h2>
+                <input type="hidden" asp-for="NuevaNota.CasoId" />
+                <div class="mb-3">
+                    <label asp-for="NuevaNota.Descripcion" class="form-label requerido"></label>
+                    <textarea asp-for="NuevaNota.Descripcion" class="form-control" rows="2" placeholder="Ej. Se le citó para revisión en 3 meses."></textarea>
+                    <span asp-validation-for="NuevaNota.Descripcion" class="text-danger small"></span>
+                    <div class="form-text">Se agrega a la línea de tiempo; la ven la escuela y tu clínica.</div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary">Agregar nota</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary" role="status">El caso está cerrado: ya no se registran atenciones ni notas.</div>
+        }
+    </div>
+</div>
+<a asp-action="Casos" class="btn btn-link mt-3 px-0"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a casos</a>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

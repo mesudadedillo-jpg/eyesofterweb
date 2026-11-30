@@ -9,6 +9,10 @@
     var esGlobal = esAdmin && User.HasClaim(EyesofterWeb.Seguridad.AlcanceEscuela.ClaimGlobal, "true");
     var rolActual = Roles.Todos.Where(r => User.IsInRole(r)).Select(Roles.NombreVisible).FirstOrDefault() ?? "Sin rol";
     string Activo(string controlador) => string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), controlador, StringComparison.OrdinalIgnoreCase) ? " active" : "";
+    // Igual que Activo, pero también compara la acción (el menú del especialista tiene varias
+    // opciones del mismo controlador: Panel, Citas y Casos).
+    string ActivoEn(string controlador, params string[] acciones) =>
+        Activo(controlador) != "" && acciones.Any(a => string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), a, StringComparison.OrdinalIgnoreCase)) ? " active" : "";
 }
 <!DOCTYPE html>
 <html lang="es-MX">
@@ -16,7 +20,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - EYESOFTER Web</title>
-    <meta name="description" content="@(ViewData["Descripcion"] as string ?? "EYESOFTER Suite: portal del programa de salud visual escolar. Resultados del tamizaje, pase médico, clínicas asociadas y avisos para familias, Enfermería y Dirección.")" />
+    <meta name="description" content="@(ViewData["Descripcion"] as string ?? "EYESOFTER Suite: portal del programa de salud visual escolar. Resultados del tamizaje, citas, clínicas asociadas y avisos para familias, Enfermería y Dirección.")" />
     <meta name="theme-color" content="#004AAD" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="~/favicon.ico" sizes="any" />
@@ -78,7 +82,10 @@
                             }
                             @if (esEspecialista)
                             {
-                                <li class="nav-item"><a class="nav-link@(Activo("Pases"))" asp-controller="Pases" asp-action="Escanear"><i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>Leer pase médico</a></li>
+                                <li class="nav-item"><a class="nav-link@(ActivoEn("Especialista", "Index"))" asp-controller="Especialista" asp-action="Index"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Panel</a></li>
+                                <li class="nav-item"><a class="nav-link@(Activo("Pases"))" asp-controller="Pases" asp-action="Index"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Generar QR</a></li>
+                                <li class="nav-item"><a class="nav-link@(ActivoEn("Especialista", "Citas"))" asp-controller="Especialista" asp-action="Citas"><i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Citas</a></li>
+                                <li class="nav-item"><a class="nav-link@(ActivoEn("Especialista", "Casos", "Caso", "Atencion", "Nota"))" asp-controller="Especialista" asp-action="Casos"><i class="bi bi-clipboard2-pulse me-1" aria-hidden="true"></i>Casos</a></li>
                             }
                             @if (esAlumno)
                             {

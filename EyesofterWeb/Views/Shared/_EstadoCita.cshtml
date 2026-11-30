@@ -1,0 +1,17 @@
+@model EstadoCita
+@* Estado de una cita con icono + texto (no solo color), igual que el semáforo (accesibilidad). *@
+@switch (Model)
+{
+    case EstadoCita.Solicitada:
+        <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Por confirmar</span>
+        break;
+    case EstadoCita.Confirmada:
+        <span class="badge text-bg-primary"><i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Confirmada</span>
+        break;
+    case EstadoCita.Atendida:
+        <span class="badge text-bg-success"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Atendida</span>
+        break;
+    default:
+        <span class="badge text-bg-secondary"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancelada</span>
+        break;
+}

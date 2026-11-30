@@ -196,7 +196,7 @@ namespace EyesofterWeb.Data
             db.EventosCaso.AddRange(
                 new EventoCaso { CasoId = casos[0].Id, Tipo = TipoEvento.Tamizaje, Fecha = casos[0].FechaDeteccion, Descripcion = "Tamizaje recibido del sistema de escritorio: OD 20/70, OI 20/50. Semáforo rojo.", RegistradoPor = "escritorio" },
                 new EventoCaso { CasoId = casos[0].Id, Tipo = TipoEvento.AvisoTutor, Fecha = casos[0].FechaDeteccion, Descripcion = "Se notificó el resultado al tutor por la app.", RegistradoPor = "sistema" },
-                new EventoCaso { CasoId = casos[0].Id, Tipo = TipoEvento.Destino, Fecha = hoy.AddDays(-15), Descripcion = "Destino: Óptica Tulancingo Centro (asociada). Se generó el pase médico con QR.", RegistradoPor = "tutor@eyesofter.mx" },
+                new EventoCaso { CasoId = casos[0].Id, Tipo = TipoEvento.Destino, Fecha = hoy.AddDays(-15), Descripcion = "Destino: Óptica Tulancingo Centro (asociada). En la consulta, el especialista mostrará un código QR para compartirle el resultado.", RegistradoPor = "tutor@eyesofter.mx" },
                 new EventoCaso { CasoId = casos[1].Id, Tipo = TipoEvento.Tamizaje, Fecha = casos[1].FechaDeteccion, Descripcion = "Tamizaje recibido del sistema de escritorio: OD 20/30, OI 20/40. Semáforo amarillo.", RegistradoPor = "escritorio" },
                 new EventoCaso { CasoId = casos[2].Id, Tipo = TipoEvento.Tamizaje, Fecha = casos[2].FechaDeteccion, Descripcion = "Tamizaje: OD 20/40, OI 20/30.", RegistradoPor = "escritorio" },
                 new EventoCaso { CasoId = casos[2].Id, Tipo = TipoEvento.Atencion, Fecha = casos[2].FechaAtencion!.Value, Descripcion = "Atención en Centro Oftalmológico Hidalgo (pase con QR). Se indicó corrección óptica.", RegistradoPor = "especialista" },
@@ -204,8 +204,8 @@ namespace EyesofterWeb.Data
                 new EventoCaso { CasoId = casos[3].Id, Tipo = TipoEvento.Tamizaje, Fecha = casos[3].FechaDeteccion, Descripcion = "Tamizaje: OD 20/80, OI 20/60.", RegistradoPor = "escritorio" },
                 new EventoCaso { CasoId = casos[3].Id, Tipo = TipoEvento.Cierre, Fecha = casos[3].FechaCierre!.Value, Descripcion = "Caso cerrado tras atención en Centro de Salud.", RegistradoPor = "enfermeria@eyesofter.mx" }
             );
-            // El caso 1 (rojo, clínica asociada) ya tiene su pase médico con QR vigente.
-            db.Pases.Add(new Pase { CasoId = casos[0].Id, ClinicaId = clinicas[0].Id, Codigo = Servicios.Expedientes.NuevoCodigoPase(), ExpiraEn = DateTime.UtcNow.AddDays(45) });
+            // El caso 1 (rojo, clínica asociada) aparece en el panel del especialista de demostración
+            // porque su destino es esa clínica. El QR lo genera el especialista en el portal.
             db.Atenciones.AddRange(
                 new Atencion { CasoId = casos[2].Id, ClinicaId = clinicas[3].Id, Fecha = casos[2].FechaAtencion!.Value, Valoracion = "Miopía leve en ambos ojos.", Indicaciones = "Usar lentes en clase.", CorreccionOptica = true, Origen = OrigenAtencion.PaseQr, RegistradoPor = "especialista" },
                 new Atencion { CasoId = casos[3].Id, ClinicaId = clinicas[4].Id, Fecha = casos[3].FechaAtencion!.Value, Valoracion = "Astigmatismo.", CorreccionOptica = true, Origen = OrigenAtencion.Manual, RegistradoPor = "enfermeria@eyesofter.mx" }

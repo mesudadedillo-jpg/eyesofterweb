@@ -84,6 +84,8 @@ namespace EyesofterWeb.Models
         public ICollection<Atencion> Atenciones { get; set; } = new List<Atencion>();
         public ICollection<Comprobante> Comprobantes { get; set; } = new List<Comprobante>();
         public ICollection<Cita> Citas { get; set; } = new List<Cita>();
+        /// <summary>Códigos QR de especialistas con los que el tutor compartió este caso.</summary>
+        public ICollection<SolicitudResultados> Solicitudes { get; set; } = new List<SolicitudResultados>();
 
         /// <summary>Regla de negocio: un caso en rojo debe canalizarse a una clínica.</summary>
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

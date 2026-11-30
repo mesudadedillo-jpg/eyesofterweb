@@ -65,9 +65,10 @@ namespace EyesofterWeb.Controllers
 
         private Task<Caso?> CasoDeAsync(int tamizajeId) =>
             _db.Casos.Include(c => c.Alumno).Include(c => c.Clinica)
-                .Include(c => c.Pases).ThenInclude(p => p.Clinica)
                 .Include(c => c.Atenciones).ThenInclude(a => a.Clinica)
                 .Include(c => c.Citas)
+                // Con quién ha compartido el resultado (QR del especialista).
+                .Include(c => c.Solicitudes.Where(s => s.Estado == EstadoSolicitud.Compartida)).ThenInclude(s => s.Clinica)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(c => c.TamizajeId == tamizajeId);
 
@@ -100,13 +101,13 @@ namespace EyesofterWeb.Controllers
                 TempData["Error"] = "Elige una clínica del directorio o escribe el nombre de la clínica.";
                 return RedirectToAction(nameof(Reporte), new { id });
             }
-            var pase = await _expedientes.AsignarDestinoAsync(caso, clinicaId, nombreManual?.Trim(), User.Identity?.Name);
+            var asociada = await _expedientes.AsignarDestinoAsync(caso, clinicaId, nombreManual?.Trim(), User.Identity?.Name);
             await _notificador.APersonalDelAlumnoAsync(Roles.Enfermeria, caso.AlumnoId, "CASO_ACTUALIZADO", "Clínica de destino elegida",
                 $"El tutor de {caso.Alumno!.NombreCompleto} indicó a dónde acudirá.", new Dictionary<string, string> { ["ruta"] = "seguimiento", ["casoId"] = caso.Id.ToString() });
             await _db.SaveChangesAsync();
-            TempData["Exito"] = pase is null
-                ? "Guardamos la clínica. Como no está asociada al programa, lleva el resumen del tamizaje a la consulta."
-                : "Listo. Ya tienes el pase médico con QR: muéstralo en la clínica (desde el teléfono o impreso).";
+            TempData["Exito"] = asociada
+                ? "Listo. En la consulta, el especialista te mostrará un código QR: escanéalo con la app EYESOFTER para compartirle el resultado."
+                : "Guardamos la clínica. Como no está asociada al programa, lleva el resumen del tamizaje a la consulta.";
             return RedirectToAction(nameof(Reporte), new { id });
         }
 
@@ -131,6 +132,9 @@ namespace EyesofterWeb.Controllers
             _expedientes.Evento(caso.Id, TipoEvento.Cita, $"El tutor solicitó cita en {clinica.Nombre} para el {fechaPreferida:dd/MM/yyyy}.", User.Identity?.Name);
             await _notificador.APersonalDelAlumnoAsync(Roles.Enfermeria, caso.AlumnoId, "CITA", "Nueva solicitud de cita",
                 $"Cita solicitada para {caso.Alumno!.NombreCompleto} en {clinica.Nombre}.", new Dictionary<string, string> { ["ruta"] = "seguimiento", ["casoId"] = caso.Id.ToString() });
+            // El especialista de esa clínica la ve en su panel (Citas) y puede confirmarla.
+            await _notificador.AEspecialistasDeLaClinicaAsync(clinica.Id, "CITA", "Nueva solicitud de cita",
+                $"Solicitaron una cita para {caso.Alumno!.Nombre} el {fechaPreferida:dd/MM/yyyy}.", new Dictionary<string, string> { ["ruta"] = "especialista", ["casoId"] = caso.Id.ToString() });
             await _db.SaveChangesAsync();
             TempData["Exito"] = $"Solicitud enviada. Llama a {clinica.Nombre} al {clinica.Telefono} si necesitas confirmarla antes.";
             return RedirectToAction(nameof(Reporte), new { id });
@@ -163,26 +167,6 @@ namespace EyesofterWeb.Controllers
             await _db.SaveChangesAsync();
             TempData["Exito"] = "Listo. Enfermería revisará tu comprobante y te avisaremos.";
             return RedirectToAction(nameof(Reporte), new { id });
-        }
-
-        public async Task<IActionResult> PasePdf(int id)
-        {
-            var t = await TamizajePropioAsync(id);
-            var caso = t is null ? null : await CasoDeAsync(id);
-            var pase = caso?.Pases.Where(p => p.EstaVigente).OrderByDescending(p => p.CreadoEn).FirstOrDefault();
-            if (pase is null) return NotFound();
-            var convenio = await _expedientes.ConvenioVigenteAsync(caso!.AlumnoId, pase.ClinicaId);
-            return File(_documentos.PdfPase(pase, caso!, convenio), "application/pdf", $"pase-{caso!.Folio}.pdf");
-        }
-
-        public async Task<IActionResult> QrPase(int id)
-        {
-            var t = await TamizajePropioAsync(id);
-            var caso = t is null ? null : await CasoDeAsync(id);
-            var pase = caso?.Pases.Where(p => p.EstaVigente).OrderByDescending(p => p.CreadoEn).FirstOrDefault();
-            if (pase is null) return NotFound();
-            Response.Headers.CacheControl = "no-store";
-            return File(_documentos.QrPng(_documentos.UrlPase(pase.Codigo)), "image/png");
         }
 
         public async Task<IActionResult> ResumenPdf(int id)
