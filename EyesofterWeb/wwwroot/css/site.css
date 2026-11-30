@@ -1,101 +1,426 @@
-/* Personalización sobre Bootstrap 5 */
-:root {
-    /* Misma paleta que la app móvil EYESOFTER (marino y azul). Contraste AA sobre blanco. */
-    --marca: #0B47A8;
-    --marca-oscura: #0A1A3F;
-    --marca-clara: #E3EDFC;
+/* ==========================================================================
+   EYESOFTER Suite — Hoja de estilo del portal (sobre Bootstrap 5.3 local)
+
+   Orden del archivo:
+     1. Fuentes Montserrat locales
+     2. Paleta de la marca (variables de :root) y variables de Bootstrap
+     3. Base: tipografía, enlaces, accesibilidad
+     4. Componentes generales: navbar, pie, tarjetas, botones, tablas, formularios
+     5. Componentes propios que ya existían (semáforo, línea de tiempo, QR, barras…)
+     6. NUEVO: identidad tipo portada (franjas diagonales, círculos, anillos del logo)
+     7. NUEVO: dashboard (hero, tarjetas de indicadores animadas)
+     8. NUEVO: presentación del proyecto (carrusel)
+     9. NUEVO: animaciones (@keyframes) y entrada al hacer scroll
+    10. Movimiento reducido, pantallas chicas e impresión
+
+   Regla de rendimiento: solo se animan transform y opacity.
+   Todos los decorativos llevan aria-hidden="true" en el HTML y aquí
+   pointer-events: none, para que no estorben al lector de pantalla ni al ratón.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. FUENTES MONTSERRAT LOCALES (wwwroot/fonts)
+   font-display: swap muestra el texto con la fuente del sistema mientras
+   carga Montserrat, así el texto nunca queda invisible.
+   ========================================================================== */
+@font-face {
+    font-family: "Montserrat";
+    src: url("../fonts/montserrat_medium.ttf") format("truetype");
+    font-weight: 400 500;
+    font-display: swap;
 }
 
-html { font-size: 15px; }
-@media (min-width: 768px) { html { font-size: 16px; } }
+@font-face {
+    font-family: "Montserrat";
+    src: url("../fonts/montserrat_semibold.ttf") format("truetype");
+    font-weight: 600;
+    font-display: swap;
+}
 
-.bg-marca { background-color: var(--marca) !important; }
-.text-marca { color: var(--marca) !important; }
+@font-face {
+    font-family: "Montserrat";
+    src: url("../fonts/montserrat_bold.ttf") format("truetype");
+    font-weight: 700;
+    font-display: swap;
+}
 
+@font-face {
+    font-family: "Montserrat";
+    src: url("../fonts/montserrat_extrabold.ttf") format("truetype");
+    font-weight: 800 900;
+    font-display: swap;
+}
+
+
+/* ==========================================================================
+   2. PALETA DE LA MARCA
+   Tomada de la portada del documento "EYESOFTER Suite".
+   Contraste sobre blanco: marino 15.6:1, marca (azul rey) 8.1:1,
+   marca-media 10.4:1 → todos pasan AA (4.5:1) para texto normal.
+   El celeste (#7EA9E0) NO llega a 4.5:1: solo se usa en decorativos y fondos.
+   ========================================================================== */
+:root {
+    /* Paleta nueva */
+    --marca-marino: #0F2054;   /* títulos, anillo exterior */
+    --marca-oscura: #0A1A3F;   /* hover de botones, fondos muy oscuros */
+    --marca: #004AAD;          /* azul rey: botones, navbar, subtítulos */
+    --marca-media: #023A85;    /* degradados y hover */
+    --marca-celeste: #7EA9E0;  /* anillo intermedio, círculos pequeños (solo decorativo) */
+    --marca-clara: #E3EDFC;    /* fondos suaves */
+    --marca-clara-2: #C2DCFD;  /* fondos suaves un poco más intensos */
+    --marca-blanco: #FFFFFF;
+
+    /* Texto secundario: marino al 72 % (6.4:1 sobre blanco) */
+    --texto-secundario: #4A5578;
+
+    /* Nombres anteriores (--eyes-*): se conservan apuntando a la paleta nueva,
+       así cualquier regla vieja hereda los colores nuevos sin reescribirla. */
+    --eyes-marino: var(--marca-marino);
+    --eyes-marino-700: var(--marca-media);
+    --eyes-azul: var(--marca);
+    --eyes-azul-500: #2F6FD6;
+    --eyes-celeste: var(--marca-celeste);
+    --eyes-celeste-200: var(--marca-clara-2);
+    --eyes-celeste-100: var(--marca-clara);
+    --eyes-celeste-050: #F3F7FE;
+    --eyes-fondo: var(--marca-blanco);
+    --eyes-borde: rgba(15, 32, 84, .10);
+    --eyes-titulos: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    /* Sombra para tarjetas elevadas (solo en hover y en los héroes) */
+    --sombra-suave: 0 .5rem 1.5rem rgba(15, 32, 84, .10);
+    --sombra-elevada: 0 1rem 2.25rem rgba(15, 32, 84, .16);
+
+    /* Curva de las animaciones: arranca rápido y frena suave */
+    --curva-salida: cubic-bezier(.22, 1, .36, 1);
+
+    /* Variables de Bootstrap redirigidas a la marca */
+    --bs-body-bg: var(--marca-blanco);
+    --bs-body-color: var(--marca-marino);
+    --bs-body-font-family: var(--eyes-titulos);
+    --bs-emphasis-color: var(--marca-marino);
+    --bs-secondary-color: var(--texto-secundario);
+    --bs-tertiary-bg: var(--eyes-celeste-050);
+    --bs-border-color: var(--eyes-borde);
+    --bs-border-radius: .5rem;
+    --bs-border-radius-lg: .75rem;
+    --bs-border-radius-sm: .375rem;
+    --bs-primary: var(--marca);
+    --bs-primary-rgb: 0, 74, 173;
+    --bs-link-color: var(--marca);
+    --bs-link-color-rgb: 0, 74, 173;
+    --bs-link-hover-color: var(--marca-marino);
+    --bs-link-hover-color-rgb: 15, 32, 84;
+    --bs-focus-ring-color: rgba(0, 74, 173, .35);
+}
+
+
+/* ==========================================================================
+   3. BASE
+   ========================================================================== */
+html {
+    font-size: 15px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
+body {
+    font-family: var(--eyes-titulos);
+    background-color: var(--marca-blanco);
+    color: var(--marca-marino);
+}
+
+/* Títulos: Montserrat ExtraBold en marino. Los h1 van en MAYÚSCULAS, como la portada. */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.navbar-brand, .btn, .badge, .nav-link, .card-header,
+.display-6, .tarjeta-dato .numero, th {
+    font-family: var(--eyes-titulos);
+}
+
+h1, .h1, h2, .h2, h3, .h3 {
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: var(--marca-marino);
+}
+
+h1 {
+    text-transform: uppercase;
+    letter-spacing: .01em;
+}
+
+h4, .h4, h5, .h5, h6, .h6, .card-header {
+    font-weight: 700;
+}
+
+.bg-marca {
+    background-color: var(--marca) !important;
+}
+
+.text-marca {
+    color: var(--marca) !important;
+}
+
+/* Enlaces en azul rey */
+a {
+    color: var(--marca);
+}
+
+/* Texto secundario con tinte marino (7.3:1 sobre blanco, pasa AA) */
+.text-muted,
+.link-secondary,
+footer .text-body-secondary,
+footer a {
+    color: var(--texto-secundario) !important;
+}
+
+/* WCAG 2.1 AA (W-RC-03): enlace para saltar el menú con teclado y foco siempre visible. */
+.saltar-contenido {
+    position: absolute;
+    left: -999px;
+    top: .5rem;
+    z-index: 2000;
+    background: #fff;
+    color: var(--marca-marino);
+    padding: .5rem 1rem;
+    border-radius: .375rem;
+    font-weight: 600;
+}
+
+.saltar-contenido:focus {
+    left: .5rem;
+}
+
+:focus-visible {
+    outline: 3px solid #F2C94C;
+    outline-offset: 2px;
+}
+
+main:focus {
+    outline: none;
+}
+
+/* Las tablas con desplazamiento reciben foco para recorrerlas con el teclado. */
+.table-responsive:focus-visible {
+    outline: 3px solid var(--marca);
+    outline-offset: 2px;
+}
+
+.campo-mayusculas {
+    text-transform: uppercase;
+}
+
+.folio {
+    white-space: nowrap;
+}
+
+/* Enlaces sueltos en pantallas táctiles: al menos 24 px de alto (WCAG 2.2, 2.5.8). */
+.enlace-tactil {
+    display: inline-block;
+    padding: .25rem 0;
+    min-height: 24px;
+}
+
+
+/* ==========================================================================
+   4. COMPONENTES GENERALES
+   ========================================================================== */
+
+/* ---------- Navbar: azul rey con líneas diagonales finas ---------- */
+.navbar.bg-marca {
+    /* bg-marca ya pone el color; aquí solo se suman las capas decorativas */
+    background-image:
+        repeating-linear-gradient(135deg,
+            transparent 0,
+            transparent 22px,
+            rgba(255, 255, 255, .05) 22px,
+            rgba(255, 255, 255, .05) 23px),
+        linear-gradient(90deg,
+            var(--marca) 0%,
+            var(--marca) 55%,
+            var(--marca-media) 100%);
+    border-bottom: 3px solid var(--marca-marino);
+    box-shadow: none !important;
+}
+
+/* Logo blanco del menú. object-fit: contain lo encaja sin deformarlo
+   aunque la imagen tenga otra proporción. */
+.logo-navbar {
+    display: block;
+    height: 40px;
+    width: auto;
+    max-width: 170px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.navbar .nav-link,
+.navbar-text {
+    white-space: nowrap;
+}
+
+/* Bootstrap pinta los enlaces del menú oscuro al 55 % (3.7:1): se suben a 4.5:1 o más. */
+.navbar-dark .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, .92);
+    font-weight: 600;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link:focus {
+    color: #fff;
+}
+
+.navbar-dark .navbar-nav .nav-link.active,
+.navbar-dark .navbar-nav .show > .nav-link {
+    color: #fff;
+    background: rgba(255, 255, 255, .14);
+    border-radius: .5rem;
+}
+
+.navbar .dropdown-menu {
+    border: 1px solid var(--eyes-borde);
+    border-radius: .75rem;
+    box-shadow: var(--sombra-suave);
+}
+
+/* ---------- Pie: blanco con franja degradada arriba y esquina diagonal ---------- */
+footer.bg-body-tertiary {
+    position: relative;
+    overflow: hidden;
+    background: #fff !important;
+    border-top: 0 !important;
+}
+
+/* Franja de 4 px marino → azul rey en el borde superior del pie */
+footer.bg-body-tertiary::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--marca-marino), var(--marca));
+    pointer-events: none;
+}
+
+/* Esquina diagonal abajo a la derecha (solo en pantallas grandes, fuera del texto) */
+footer.bg-body-tertiary::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(315deg,
+        var(--marca-marino) 0%,
+        var(--marca) 30%,
+        transparent 30%,
+        transparent 36%,
+        var(--marca-celeste) 36%,
+        var(--marca-celeste) 37%,
+        transparent 37%);
+    pointer-events: none;
+    display: none;
+}
+
+@media (min-width: 1400px) {
+    footer.bg-body-tertiary::after {
+        display: block;
+    }
+}
+
+/* ---------- Tarjetas: blancas, borde fino, esquinas de 12 px ---------- */
+.card {
+    --bs-card-border-color: var(--eyes-borde);
+    --bs-card-border-radius: .75rem;
+    --bs-card-inner-border-radius: calc(.75rem - 1px);
+    --bs-card-cap-bg: var(--eyes-celeste-050);
+    background: #fff;
+}
+
+.shadow-sm,
+.shadow,
+.card.shadow-sm {
+    box-shadow: none !important;
+}
+
+.card.shadow-sm,
+.card.border-0 {
+    border: 1px solid var(--eyes-borde) !important;
+}
+
+.card-header {
+    border-bottom-color: var(--eyes-borde);
+    color: var(--marca-marino);
+}
+
+/* Tarjetas de dato: borde izquierdo azul rey */
+.tarjeta-dato {
+    border: 0;
+    border-left: 4px solid var(--marca);
+}
+
+.card.tarjeta-dato,
+.card.shadow-sm.tarjeta-dato {
+    border: 1px solid var(--eyes-borde) !important;
+    border-left: 4px solid var(--marca) !important;
+}
+
+.tarjeta-dato .numero {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--marca-marino);
+}
+
+/* ---------- Botones: un solo relleno (azul rey) y los demás "fantasma" celestes ---------- */
+.btn {
+    --bs-btn-border-radius: .5rem;
+    --bs-btn-font-weight: 700;
+}
+
+.btn-primary,
 .btn-marca {
     --bs-btn-color: #fff;
     --bs-btn-bg: var(--marca);
     --bs-btn-border-color: var(--marca);
     --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--marca-oscura);
-    --bs-btn-hover-border-color: var(--marca-oscura);
-    --bs-btn-active-bg: var(--marca-oscura);
+    --bs-btn-hover-bg: var(--marca-media);
+    --bs-btn-hover-border-color: var(--marca-media);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--marca-marino);
+    --bs-btn-active-border-color: var(--marca-marino);
+    --bs-btn-disabled-bg: var(--marca);
+    --bs-btn-disabled-border-color: var(--marca);
+    letter-spacing: .02em;
 }
 
-.hero {
-    background: linear-gradient(135deg, var(--marca-oscura) 0%, var(--marca) 100%);
-    color: #fff;
-    border-radius: 1rem;
+.btn-outline-primary,
+.btn-outline-secondary {
+    --bs-btn-color: var(--marca);
+    --bs-btn-bg: var(--marca-clara);
+    --bs-btn-border-color: var(--marca-clara);
+    --bs-btn-hover-color: var(--marca-marino);
+    --bs-btn-hover-bg: var(--marca-clara-2);
+    --bs-btn-hover-border-color: var(--marca-clara-2);
+    --bs-btn-active-color: var(--marca-marino);
+    --bs-btn-active-bg: var(--marca-celeste);
+    --bs-btn-active-border-color: var(--marca-celeste);
+    --bs-btn-disabled-color: rgba(15, 32, 84, .55);
+    --bs-btn-disabled-bg: var(--eyes-celeste-050);
+    --bs-btn-disabled-border-color: var(--eyes-celeste-050);
 }
 
-.tarjeta-dato { border: 0; border-left: 4px solid var(--marca); }
-.tarjeta-dato .numero { font-size: 2rem; font-weight: 700; line-height: 1; }
-
-/* Semáforo: color + icono + texto */
-.semaforo { font-weight: 600; }
-.semaforo-verde { background-color: #1f7a3a; color: #fff; }
-.semaforo-amarillo { background-color: #f2c94c; color: #3d3000; }
-.semaforo-rojo { background-color: #b42318; color: #fff; }
-
-/* Línea de tiempo de eventos del caso */
-.linea-tiempo { list-style: none; padding-left: 0; border-left: 3px solid var(--marca-clara); margin-left: .5rem; }
-.linea-tiempo li { position: relative; padding: 0 0 1rem 1.25rem; }
-.linea-tiempo li::before {
-    content: ""; position: absolute; left: -.55rem; top: .35rem;
-    width: .8rem; height: .8rem; border-radius: 50%;
-    background: var(--marca); border: 2px solid #fff;
+.btn-outline-light {
+    --bs-btn-border-radius: .5rem;
 }
 
-.campo-mayusculas { text-transform: uppercase; }
-
-/* Tablas legibles en teléfono */
-@media (max-width: 575.98px) {
-    .table-responsive .btn { margin-bottom: .25rem; }
-}
-
-.form-label.requerido::after { content: " *"; color: #b42318; }
-
-.navbar .nav-link, .navbar-text { white-space: nowrap; }
-.folio { white-space: nowrap; }
-
-/* WCAG 2.1 AA (W-RC-03): enlace para saltar el menú con teclado y foco siempre visible. */
-.saltar-contenido {
-    position: absolute; left: -999px; top: .5rem; z-index: 2000;
-    background: #fff; color: var(--marca-oscura); padding: .5rem 1rem; border-radius: .375rem; font-weight: 600;
-}
-.saltar-contenido:focus { left: .5rem; }
-:focus-visible { outline: 3px solid #F2C94C; outline-offset: 2px; }
-main:focus { outline: none; }
-
-.aviso-inactividad { position: fixed; right: 1rem; bottom: 1rem; z-index: 1080; max-width: 22rem; }
-
-/* Reporte para el tutor: semáforo grande con icono y texto */
-.semaforo-grande { border-radius: 1rem; padding: 1.5rem; text-align: center; }
-.semaforo-grande .bi { font-size: 3rem; }
-.qr-pase { max-width: 260px; width: 100%; }
-/* Los QR siempre cuadrados: sin esto, en flex o con width:100% + atributo height, se deformaban en escritorio */
-.qr-pase, .qr-img { height: auto !important; aspect-ratio: 1 / 1; object-fit: contain; flex-shrink: 0; image-rendering: pixelated; }
-.codigo-pase { font-family: ui-monospace, monospace; font-size: 1.25rem; letter-spacing: .08em; }
-#lectorQr { max-width: 420px; }
-.barra { height: .75rem; background: var(--marca-clara); border-radius: 1rem; overflow: hidden; }
-.barra > span { display: block; height: 100%; background: var(--marca); }
-.barra-verde > span { background: #1f7a3a; } .barra-amarilla > span { background: #f2c94c; } .barra-roja > span { background: #b42318; }
-@media print { header, footer, .no-imprimir { display: none !important; } }
-
-/* ---------- Accesibilidad WCAG 2.1 AA (W-RC-03): contraste mínimo 4.5:1 ---------- */
-/* Bootstrap pinta los enlaces del menú oscuro al 55 % de opacidad (3.7:1): se suben a 4.5:1 o más. */
-.navbar-dark .navbar-nav .nav-link { color: rgba(255, 255, 255, .9); }
-.navbar-dark .navbar-nav .nav-link:hover, .navbar-dark .navbar-nav .nav-link:focus { color: #fff; }
-/* Enlaces azules y texto secundario sobre fondos claros. */
-a { color: #0a58ca; }
-.text-muted, .link-secondary, footer .text-body-secondary, footer a { color: #565e64 !important; }
-/* Las tablas con desplazamiento reciben foco para poder recorrerlas con el teclado. */
-.table-responsive:focus-visible { outline: 3px solid #0a58ca; outline-offset: 2px; }
-
-/* El resumen de validación sin errores no debe pintarse como un recuadro rojo vacío. */
-.validation-summary-valid { display: none !important; }
-
-/* Botón "Iniciar sesión con Google" (lineamientos de marca de Google: fondo blanco, borde gris, logo "G" a color). */
+/* Botón "Iniciar sesión con Google" (lineamientos de Google: blanco, borde gris, "G" a color). */
 .btn-google {
     --bs-btn-color: #1f1f1f;
     --bs-btn-bg: #fff;
@@ -106,107 +431,1143 @@ a { color: #0a58ca; }
     --bs-btn-active-color: #1f1f1f;
     --bs-btn-active-bg: #e8eaed;
     --bs-btn-active-border-color: #5f6368;
-    display: inline-flex; align-items: center; justify-content: center; gap: .75rem;
-    min-height: 44px; font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    min-height: 44px;
+    font-weight: 500;
 }
-.btn-google .logo-google { flex: 0 0 auto; }
-.separador-o { display: flex; align-items: center; gap: .75rem; color: var(--bs-secondary-color); font-size: .875rem; }
-.separador-o::before, .separador-o::after { content: ""; flex: 1; border-top: 1px solid var(--bs-border-color); }
 
-/* Enlaces sueltos en pantallas táctiles: al menos 24 px de alto para tocarlos sin errores (WCAG 2.2, 2.5.8). */
-.enlace-tactil { display: inline-block; padding: .25rem 0; min-height: 24px; }
+.btn-google .logo-google {
+    flex: 0 0 auto;
+}
+
+.separador-o {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+}
+
+.separador-o::before,
+.separador-o::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* ---------- Etiquetas y estados en píldora ---------- */
+.badge {
+    border-radius: 999px;
+    font-weight: 700;
+    padding: .4em .75em;
+}
+
+.badge.text-bg-light {
+    background: var(--marca-clara) !important;
+    color: var(--marca-marino) !important;
+}
+
+/* ---------- Formularios: borde fino y foco azul rey ---------- */
+.form-control,
+.form-select {
+    border-color: rgba(15, 32, 84, .20);
+    border-radius: .5rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--marca);
+    box-shadow: 0 0 0 .2rem rgba(0, 74, 173, .20);
+}
+
+.form-check-input:checked {
+    background-color: var(--marca);
+    border-color: var(--marca);
+}
+
+.form-label {
+    font-weight: 700;
+    color: var(--marca-marino);
+}
+
+.form-label.requerido::after {
+    content: " *";
+    color: #b42318;
+}
+
+/* El resumen de validación sin errores no debe pintarse como un recuadro rojo vacío. */
+.validation-summary-valid {
+    display: none !important;
+}
+
+/* ---------- Tablas: encabezado celeste muy claro, etiquetas en azul rey ---------- */
+.table {
+    --bs-table-color: var(--marca-marino);
+    --bs-table-border-color: var(--eyes-borde);
+    --bs-table-striped-bg: var(--eyes-celeste-050);
+    --bs-table-hover-bg: var(--eyes-celeste-050);
+}
+
+.table > thead th {
+    background: var(--eyes-celeste-050);
+    color: var(--marca);
+    font-size: .8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+/* Tablas legibles en teléfono */
+@media (max-width: 575.98px) {
+    .table-responsive .btn {
+        margin-bottom: .25rem;
+    }
+}
+
+/* ---------- Avisos, paginación, pestañas y modales ---------- */
+.alert {
+    border-radius: .75rem;
+}
+
+.alert-info {
+    --bs-alert-bg: var(--marca-clara);
+    --bs-alert-border-color: var(--marca-clara-2);
+    --bs-alert-color: var(--marca-marino);
+}
+
+.pagination {
+    --bs-pagination-active-bg: var(--marca);
+    --bs-pagination-active-border-color: var(--marca);
+    --bs-pagination-color: var(--marca);
+}
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: var(--marca);
+    --bs-nav-pills-border-radius: 999px;
+}
+
+.modal-content {
+    border-radius: .75rem;
+    border: 1px solid var(--eyes-borde);
+}
+
+.aviso-inactividad {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 1080;
+    max-width: 22rem;
+}
+
 
 /* ==========================================================================
-   IDENTIDAD COMPARTIDA CON LA APP MÓVIL Y EL ESCRITORIO
-   Estilo "cuaderno de papel" de la app (theme/Theme.kt): fondo claro, tarjetas
-   blancas con borde fino y esquinas de 12 px, SIN sombras, un solo botón relleno
-   (azul) y los demás "fantasma" celestes, etiquetas en píldora y Montserrat en
-   títulos y botones. Va al final: redefine Bootstrap sin tocar cada vista.
+   5. COMPONENTES PROPIOS QUE YA EXISTÍAN
    ========================================================================== */
-@font-face { font-family: "Montserrat"; src: url("../fonts/montserrat_medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Montserrat"; src: url("../fonts/montserrat_semibold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Montserrat"; src: url("../fonts/montserrat_bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Montserrat"; src: url("../fonts/montserrat_extrabold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
 
-:root {
-    --eyes-marino: #0A1A3F; --eyes-marino-700: #102A63;
-    --eyes-azul: #0B47A8; --eyes-azul-500: #2F6FD6;
-    --eyes-celeste: #9FC0F2; --eyes-celeste-200: #C9DCF8; --eyes-celeste-100: #E3EDFC; --eyes-celeste-050: #F3F7FE;
-    --eyes-fondo: #F6F8FC; --eyes-borde: rgba(10, 26, 63, .10);
-    --eyes-titulos: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-    --bs-body-bg: var(--eyes-fondo);
-    --bs-body-color: var(--eyes-marino);
-    --bs-emphasis-color: var(--eyes-marino);
-    --bs-secondary-color: rgba(10, 26, 63, .70);
-    --bs-tertiary-bg: var(--eyes-celeste-050);
-    --bs-border-color: var(--eyes-borde);
-    --bs-border-radius: .5rem; --bs-border-radius-lg: .75rem; --bs-border-radius-sm: .375rem;
-    --bs-primary: var(--eyes-azul); --bs-primary-rgb: 11, 71, 168;
-    --bs-link-color: var(--eyes-azul); --bs-link-color-rgb: 11, 71, 168;
-    --bs-link-hover-color: var(--eyes-marino-700); --bs-link-hover-color-rgb: 16, 42, 99;
-    --bs-focus-ring-color: rgba(47, 111, 214, .35);
+/* Semáforo: color + icono + texto (U-02). NO cambiar estos colores: tienen significado. */
+.semaforo {
+    font-weight: 600;
 }
-a { color: var(--eyes-azul); }
 
-/* Títulos y botones en Montserrat, con letras un poco más juntas en tamaños grandes. */
-h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .navbar-brand, .btn, .badge, .nav-link, .card-header, .display-6, .tarjeta-dato .numero, th {
-    font-family: var(--eyes-titulos);
+.semaforo-verde {
+    background-color: #1f7a3a;
+    color: #fff;
 }
-h1, .h1, h2, .h2, .h3, h3 { font-weight: 800; letter-spacing: -.02em; }
-h4, .h4, h5, .h5, h6, .h6, .card-header { font-weight: 700; }
 
-/* Encabezado en marino, como la barra de la app. */
-.navbar.bg-marca { background-color: var(--eyes-marino) !important; box-shadow: none !important; border-bottom: 1px solid rgba(159, 192, 242, .18); }
-.navbar-dark .navbar-nav .nav-link.active, .navbar-dark .navbar-nav .show > .nav-link { color: #fff; background: rgba(159, 192, 242, .16); border-radius: .5rem; }
-.navbar .dropdown-menu { border: 1px solid var(--eyes-borde); border-radius: .75rem; box-shadow: none; }
-
-/* Tarjetas: blancas, borde fino, 12 px, sin sombra. */
-.card { --bs-card-border-color: var(--eyes-borde); --bs-card-border-radius: .75rem; --bs-card-inner-border-radius: calc(.75rem - 1px); --bs-card-cap-bg: var(--eyes-celeste-050); background: #fff; }
-.shadow-sm, .shadow, .card.shadow-sm { box-shadow: none !important; }
-.card.shadow-sm, .card.border-0 { border: 1px solid var(--eyes-borde) !important; }
-.card-header { border-bottom-color: var(--eyes-borde); }
-.card.tarjeta-dato, .card.shadow-sm.tarjeta-dato { border: 1px solid var(--eyes-borde) !important; border-left: 4px solid var(--eyes-azul) !important; }
-
-/* Bienvenida: el degradado de la marca, con la forma de las tarjetas. */
-.hero { border-radius: .75rem; background: linear-gradient(135deg, var(--eyes-marino) 0%, var(--eyes-marino-700) 55%, var(--eyes-azul) 100%); }
-
-/* Botones: 8 px. Un solo relleno (azul); los contornos pasan a "fantasma" celeste. */
-.btn { --bs-btn-border-radius: .5rem; --bs-btn-font-weight: 600; }
-.btn-primary, .btn-marca {
-    --bs-btn-bg: var(--eyes-azul); --bs-btn-border-color: var(--eyes-azul); --bs-btn-color: #fff;
-    --bs-btn-hover-bg: var(--eyes-marino-700); --bs-btn-hover-border-color: var(--eyes-marino-700); --bs-btn-hover-color: #fff;
-    --bs-btn-active-bg: var(--eyes-marino); --bs-btn-active-border-color: var(--eyes-marino);
-    --bs-btn-disabled-bg: var(--eyes-azul); --bs-btn-disabled-border-color: var(--eyes-azul);
+.semaforo-amarillo {
+    background-color: #f2c94c;
+    color: #3d3000;
 }
-.btn-outline-primary, .btn-outline-secondary {
-    --bs-btn-color: var(--eyes-azul); --bs-btn-bg: var(--eyes-celeste-100); --bs-btn-border-color: var(--eyes-celeste-100);
-    --bs-btn-hover-color: var(--eyes-marino); --bs-btn-hover-bg: var(--eyes-celeste-200); --bs-btn-hover-border-color: var(--eyes-celeste-200);
-    --bs-btn-active-color: var(--eyes-marino); --bs-btn-active-bg: var(--eyes-celeste); --bs-btn-active-border-color: var(--eyes-celeste);
-    --bs-btn-disabled-color: rgba(10, 26, 63, .55); --bs-btn-disabled-bg: var(--eyes-celeste-050); --bs-btn-disabled-border-color: var(--eyes-celeste-050);
+
+.semaforo-rojo {
+    background-color: #b42318;
+    color: #fff;
 }
-.btn-outline-light { --bs-btn-border-radius: .5rem; }
 
-/* Etiquetas y estados en píldora. */
-.badge { border-radius: 999px; font-weight: 600; padding: .4em .75em; }
-.badge.text-bg-light { background: var(--eyes-celeste-100) !important; color: var(--eyes-marino) !important; }
+/* Reporte para el tutor: semáforo grande con icono y texto */
+.semaforo-grande {
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+}
 
-/* Campos: borde fino, foco azul. */
-.form-control, .form-select { border-color: rgba(10, 26, 63, .18); border-radius: .5rem; }
-.form-control:focus, .form-select:focus { border-color: var(--eyes-azul-500); box-shadow: 0 0 0 .2rem rgba(47, 111, 214, .20); }
-.form-check-input:checked { background-color: var(--eyes-azul); border-color: var(--eyes-azul); }
-.form-label { font-weight: 600; }
+.semaforo-grande .bi {
+    font-size: 3rem;
+}
 
-/* Tablas: encabezado celeste muy claro, sin rayas grises. */
-.table { --bs-table-color: var(--eyes-marino); --bs-table-border-color: var(--eyes-borde); --bs-table-striped-bg: var(--eyes-celeste-050); --bs-table-hover-bg: var(--eyes-celeste-050); }
-.table > thead th { background: var(--eyes-celeste-050); color: rgba(10, 26, 63, .70); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+/* Línea de tiempo de eventos del caso */
+.linea-tiempo {
+    list-style: none;
+    padding-left: 0;
+    border-left: 3px solid var(--marca-clara-2);
+    margin-left: .5rem;
+}
 
-/* Avisos con la forma de las tarjetas. */
-.alert { border-radius: .75rem; }
-.alert-info { --bs-alert-bg: var(--eyes-celeste-100); --bs-alert-border-color: var(--eyes-celeste-200); --bs-alert-color: var(--eyes-marino); }
+.linea-tiempo li {
+    position: relative;
+    padding: 0 0 1rem 1.25rem;
+}
 
-/* Paginación, pestañas y pie. */
-.pagination { --bs-pagination-active-bg: var(--eyes-azul); --bs-pagination-active-border-color: var(--eyes-azul); --bs-pagination-color: var(--eyes-azul); }
-.nav-pills { --bs-nav-pills-link-active-bg: var(--eyes-azul); --bs-nav-pills-border-radius: 999px; }
-footer.bg-body-tertiary { background: #fff !important; border-top: 1px solid var(--eyes-borde) !important; }
-.modal-content { border-radius: .75rem; border: 1px solid var(--eyes-borde); }
+.linea-tiempo li::before {
+    content: "";
+    position: absolute;
+    left: -.55rem;
+    top: .35rem;
+    width: .8rem;
+    height: .8rem;
+    border-radius: 50%;
+    background: var(--marca);
+    border: 2px solid #fff;
+}
+
+/* Pase médico con QR */
+.qr-pase {
+    max-width: 260px;
+    width: 100%;
+}
+
+/* Los QR siempre cuadrados: sin esto, en flex o con width:100% + atributo height, se deformaban. */
+.qr-pase,
+.qr-img {
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.codigo-pase {
+    font-family: ui-monospace, monospace;
+    font-size: 1.25rem;
+    letter-spacing: .08em;
+}
+
+#lectorQr {
+    max-width: 420px;
+}
+
+/* Barras de avance. El <span> interno trae su ancho en style="width:NN%". */
+.barra {
+    height: .75rem;
+    background: var(--marca-clara);
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.barra > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--marca-media), var(--marca));
+    border-radius: inherit;
+    /* Origen a la izquierda: la animación "crece" de izquierda a derecha con scaleX */
+    transform-origin: left center;
+}
+
+.barra-verde > span {
+    background: #1f7a3a;
+}
+
+.barra-amarilla > span {
+    background: #f2c94c;
+}
+
+.barra-roja > span {
+    background: #b42318;
+}
+
+
+/* ==========================================================================
+   6. NUEVO — IDENTIDAD TIPO PORTADA
+   ========================================================================== */
+
+/* ---------- 6.1 Contenedor "portada": blanco, con franjas en esquinas opuestas ----------
+   Uso: <section class="portada">…</section>
+   --franja es el tamaño del triángulo decorativo; el padding superior e inferior
+   se calcula con él para que el texto nunca quede encima de la franja. */
+.portada {
+    --franja: clamp(80px, 13vw, 170px);
+    position: relative;
+    isolation: isolate;          /* los decorativos con z-index:-1 quedan dentro de la tarjeta */
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--eyes-borde);
+    border-radius: 1rem;
+    padding: calc(var(--franja) * .55) clamp(1.25rem, 4vw, 3rem) calc(var(--franja) * .55);
+    box-shadow: var(--sombra-suave);
+}
+
+/* Franja arriba-izquierda: triángulo marino → azul rey y tres líneas finas paralelas.
+   Con un degradado a 135° las bandas de color salen paralelas a la diagonal. */
+.portada::before,
+.portada::after {
+    content: "";
+    position: absolute;
+    width: calc(var(--franja) * 1.6);
+    height: calc(var(--franja) * 1.6);
+    z-index: -1;
+    pointer-events: none;
+}
+
+.portada::before {
+    top: 0;
+    left: 0;
+    background: linear-gradient(135deg,
+        var(--marca-marino) 0%,
+        var(--marca) 30%,
+        transparent 30%,
+        transparent 34%,
+        var(--marca-celeste) 34%,
+        var(--marca-celeste) 34.7%,
+        transparent 34.7%,
+        transparent 38%,
+        var(--marca) 38%,
+        var(--marca) 38.5%,
+        transparent 38.5%,
+        transparent 41.5%,
+        var(--marca-clara-2) 41.5%,
+        var(--marca-clara-2) 42%,
+        transparent 42%);
+}
+
+/* Franja abajo-derecha: la misma figura girada (315°) */
+.portada::after {
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(315deg,
+        var(--marca-marino) 0%,
+        var(--marca) 30%,
+        transparent 30%,
+        transparent 34%,
+        var(--marca-celeste) 34%,
+        var(--marca-celeste) 34.7%,
+        transparent 34.7%,
+        transparent 38%,
+        var(--marca) 38%,
+        var(--marca) 38.5%,
+        transparent 38.5%,
+        transparent 41.5%,
+        var(--marca-clara-2) 41.5%,
+        var(--marca-clara-2) 42%,
+        transparent 42%);
+}
+
+/* Versión compacta para tarjetas (Login): franjas más pequeñas */
+.portada-compacta {
+    --franja: clamp(60px, 9vw, 96px);
+    padding: calc(var(--franja) * .45) clamp(1.25rem, 4vw, 2.25rem);
+}
+
+/* Textos de la portada */
+.etiqueta-portada {
+    color: var(--marca);
+    font-weight: 800;
+    font-size: .8rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    margin-bottom: .5rem;
+}
+
+.titulo-portada {
+    color: var(--marca-marino);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: 1.05;
+    font-size: clamp(1.75rem, 4.2vw, 3rem);
+}
+
+.subtitulo-portada {
+    color: var(--marca);
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+/* ---------- 6.2 Círculos decorativos flotantes ----------
+   <span class="burbuja burbuja-solida burbuja-1"></span> dentro de .decoracion */
+.decoracion {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.burbuja {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    animation: flotar 7s ease-in-out infinite;
+}
+
+.burbuja-solida {
+    background: var(--marca);
+}
+
+.burbuja-clara {
+    background: var(--marca-celeste);
+    opacity: .7;
+}
+
+.burbuja-anillo {
+    background: transparent;
+    border: 3px solid var(--marca-clara-2);
+}
+
+/* Posición y tamaño de cada círculo (coordenadas en % del contenedor) */
+.burbuja-1 {
+    width: 22px;
+    height: 22px;
+    top: 14%;
+    right: 34%;
+    animation-delay: 0s;
+}
+
+.burbuja-2 {
+    width: 12px;
+    height: 12px;
+    top: 72%;
+    left: 46%;
+    animation-delay: -2s;
+}
+
+.burbuja-3 {
+    width: 46px;
+    height: 46px;
+    bottom: 12%;
+    left: 4%;
+    animation-delay: -4s;
+}
+
+.burbuja-4 {
+    width: 16px;
+    height: 16px;
+    top: 10%;
+    right: 6%;
+    animation-delay: -1s;
+}
+
+.burbuja-5 {
+    width: 9px;
+    height: 9px;
+    top: 44%;
+    right: 40%;
+    animation-delay: -3s;
+}
+
+/* ---------- 6.3 Logo dentro de círculos concéntricos ----------
+   Estructura (Views/Shared/_LogoAnillos.cshtml):
+     .logo-anillos
+       svg.logo-anillos-svg   (anillos, mira y líneas de circuito, decorativo)
+       img.logo-anillos-img   (el logo marino, centrado en el círculo blanco) */
+.logo-anillos {
+    --tamano-anillos: clamp(170px, 26vw, 300px);
+    position: relative;
+    width: var(--tamano-anillos);
+    height: var(--tamano-anillos);
+    flex: 0 0 auto;
+}
+
+.logo-anillos-chico {
+    --tamano-anillos: 132px;
+}
+
+.logo-anillos-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* Colores de cada pieza del SVG (con variables, nada de colores sueltos en el HTML) */
+.logo-anillos .anillo-exterior {
+    fill: var(--marca-marino);
+}
+
+.logo-anillos .anillo-medio {
+    fill: var(--marca-celeste);
+}
+
+.logo-anillos .anillo-centro {
+    fill: #fff;
+}
+
+.logo-anillos .anillo-puntos {
+    fill: none;
+    stroke: var(--marca-clara-2);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1 9;
+}
+
+.logo-anillos .anillo-guiones {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-dasharray: 18 8;
+    opacity: .9;
+}
+
+.logo-anillos .mira {
+    fill: none;
+    stroke: var(--marca);
+    stroke-width: 1.5;
+    opacity: .55;
+}
+
+.logo-anillos .circuito {
+    fill: none;
+    stroke: var(--marca);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.logo-anillos .circuito-nodo {
+    fill: var(--marca);
+}
+
+/* transform-box: fill-box hace que cada círculo gire sobre SU propio centro */
+.logo-anillos .anillo-puntos,
+.logo-anillos .anillo-guiones,
+.logo-anillos .mira {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.logo-anillos .anillo-puntos {
+    animation: girar 60s linear infinite;
+}
+
+.logo-anillos .anillo-guiones {
+    animation: girar 45s linear infinite reverse;
+}
+
+.logo-anillos .mira {
+    animation: pulso 3.2s ease-in-out infinite;
+}
+
+/* Líneas tipo circuito que se "dibujan": con pathLength="1" en el HTML,
+   dasharray 1 y dashoffset de 1 a 0 hace que el trazo aparezca poco a poco.
+   (stroke-dashoffset no es transform/opacity, pero son 4 trazos de pocos px
+   y se anima una sola vez al cargar.) */
+.logo-anillos .circuito {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: dibujar 1.6s var(--curva-salida) .3s both;
+}
+
+.logo-anillos .circuito-nodo {
+    animation: aparecer .4s ease-out 1.6s both;
+}
+
+/* Logo centrado. Con width/height fijos y object-fit: contain se ve completo
+   sea cual sea la proporción del PNG, y no hay saltos de diseño. */
+.logo-anillos-img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50%;
+    height: 50%;
+    object-fit: contain;
+    transform: translate(-50%, -50%);
+}
+
+/* ---------- 6.4 Logo grande en la página de acceso ---------- */
+.logo-acceso {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+
+/* ==========================================================================
+   7. NUEVO — DASHBOARD
+   ========================================================================== */
+
+/* Saludo del hero: nombre y rol */
+.saludo-tablero {
+    color: var(--marca-marino);
+    font-weight: 600;
+    margin-bottom: .25rem;
+}
+
+.saludo-tablero .badge {
+    vertical-align: middle;
+}
+
+.alcance-tablero {
+    color: var(--marca);
+    font-weight: 700;
+}
+
+/* Barra de filtros dentro del hero */
+.filtros-tablero {
+    background: var(--eyes-celeste-050);
+    border: 1px solid var(--eyes-borde);
+    border-radius: .75rem;
+    padding: .5rem .75rem;
+}
+
+/* Tarjetas de indicadores: icono, contador y efecto de elevación al pasar el ratón */
+.tarjeta-elevable {
+    transition:
+        transform .25s var(--curva-salida),
+        box-shadow .25s var(--curva-salida);
+}
+
+/* Solo en dispositivos con ratón: en táctiles el hover se queda "pegado" */
+@media (hover: hover) {
+    .tarjeta-elevable:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--sombra-elevada) !important;
+    }
+}
+
+.tarjeta-elevable:focus-visible {
+    transform: translateY(-4px);
+}
+
+/* Círculo con el icono del indicador */
+.icono-dato {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--marca-clara);
+    color: var(--marca);
+    font-size: 1.2rem;
+    flex: 0 0 auto;
+}
+
+.etiqueta-dato {
+    color: var(--marca);
+    font-weight: 800;
+    font-size: .75rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+/* Números del contador con ancho fijo por cifra: no "bailan" mientras suben */
+.contador {
+    font-variant-numeric: tabular-nums;
+}
+
+.barra-dato {
+    height: .5rem;
+}
+
+
+/* ==========================================================================
+   8. NUEVO — PRESENTACIÓN DEL PROYECTO (carrusel)
+   ========================================================================== */
+.presentacion {
+    position: relative;
+}
+
+.presentacion .carousel-inner {
+    border-radius: 1rem;
+}
+
+/* Cada diapositiva: texto a la izquierda, ilustración a la derecha */
+.diapositiva {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.5rem 1.25rem 4.5rem;
+    min-height: 24rem;
+}
+
+@media (min-width: 768px) {
+    .diapositiva {
+        grid-template-columns: 1.15fr .85fr;
+        padding: 2rem 4.5rem 4.5rem;
+    }
+}
+
+.diapositiva-paso {
+    color: var(--marca);
+    font-weight: 800;
+    font-size: .75rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.diapositiva-titulo {
+    color: var(--marca-marino);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+}
+
+.diapositiva-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--marca);
+    color: #fff;
+    font-size: 1.4rem;
+    margin-bottom: .75rem;
+}
+
+.diapositiva ul {
+    padding-left: 1.1rem;
+}
+
+.diapositiva li + li {
+    margin-top: .25rem;
+}
+
+/* Ilustración: círculo celeste de fondo con el dibujo encima */
+.ilustracion {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+}
+
+.ilustracion::before {
+    content: "";
+    position: absolute;
+    width: min(16rem, 80%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--marca-clara);
+    pointer-events: none;
+}
+
+.ilustracion svg {
+    position: relative;
+    width: min(15rem, 75%);
+    height: auto;
+}
+
+/* Colores de las ilustraciones SVG */
+.ilu-marino {
+    fill: var(--marca-marino);
+}
+
+.ilu-marca {
+    fill: var(--marca);
+}
+
+.ilu-celeste {
+    fill: var(--marca-celeste);
+}
+
+.ilu-blanco {
+    fill: #fff;
+}
+
+.ilu-trazo {
+    fill: none;
+    stroke: var(--marca);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ilu-trazo-claro {
+    fill: none;
+    stroke: var(--marca-celeste);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+/* Flujo "cómo funciona": pasos encadenados con flecha */
+.flujo-pasos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    list-style: none;
+    padding: 0 !important;
+    margin: 0;
+    width: 100%;
+}
+
+.flujo-pasos li {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 !important;
+    padding: .5rem .65rem;
+    background: #fff;
+    border: 1px solid var(--marca-clara-2);
+    border-radius: .75rem;
+    font-weight: 700;
+    font-size: .85rem;
+    color: var(--marca-marino);
+}
+
+.flujo-pasos .bi {
+    color: var(--marca);
+    font-size: 1.1rem;
+}
+
+/* Puntos de colores del semáforo dentro del flujo (texto + color, nunca solo color) */
+.punto-semaforo {
+    display: inline-block;
+    width: .7rem;
+    height: .7rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+/* Roles: insignias con icono */
+.roles-lista {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem;
+    list-style: none;
+    padding: 0 !important;
+    margin: 0;
+    max-width: 18rem;
+}
+
+.roles-lista li {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0 !important;
+    padding: .45rem .8rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--marca-clara-2);
+    font-weight: 700;
+    font-size: .85rem;
+}
+
+.roles-lista .bi {
+    color: var(--marca);
+}
+
+/* Controles del carrusel en azul rey (Bootstrap los pinta blancos) */
+.presentacion .carousel-control-prev,
+.presentacion .carousel-control-next {
+    width: 3rem;
+    height: 3rem;
+    top: auto;
+    bottom: .75rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--marca);
+    opacity: 1;
+    color: #fff;
+    font-size: 1.25rem;
+}
+
+.presentacion .carousel-control-prev {
+    left: .75rem;
+}
+
+.presentacion .carousel-control-next {
+    right: .75rem;
+}
+
+.presentacion .carousel-control-prev:hover,
+.presentacion .carousel-control-next:hover,
+.presentacion .carousel-control-prev:focus-visible,
+.presentacion .carousel-control-next:focus-visible {
+    background: var(--marca-media);
+}
+
+/* Indicadores: puntos marinos; el activo se alarga (solo transform, con scaleX) */
+.presentacion .carousel-indicators {
+    bottom: 1.1rem;
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.presentacion .carousel-indicators [data-bs-target] {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 0;
+    margin: 0 6px;
+    background-color: var(--marca-marino);
+    opacity: .3;
+    transition: opacity .3s ease, transform .3s var(--curva-salida);
+}
+
+.presentacion .carousel-indicators .active {
+    opacity: 1;
+    transform: scale(1.25);
+}
+
+/* Botón de pausa/reproducción del autoplay */
+.presentacion-pausa {
+    position: absolute;
+    top: .75rem;
+    right: .75rem;
+    z-index: 3;
+}
+
+
+/* ==========================================================================
+   9. NUEVO — ANIMACIONES
+   ========================================================================== */
+@keyframes girar {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes pulso {
+    0%, 100% {
+        transform: scale(1);
+        opacity: .55;
+    }
+
+    50% {
+        transform: scale(1.06);
+        opacity: .15;
+    }
+}
+
+@keyframes flotar {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-14px);
+    }
+}
+
+@keyframes dibujar {
+    from {
+        stroke-dashoffset: 1;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Entrada: sube 24 px mientras aparece */
+@keyframes entrada {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Barras: crecen de izquierda a derecha */
+@keyframes barra-crece {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+/* ---------- Entrada escalonada de secciones ----------
+   .revelar: entra con fade + slide-up. style="--orden:2" retrasa 2 pasos (80 ms c/u).
+   Si la sección está fuera de la pantalla al cargar, animaciones.js le pone
+   .en-espera (oculta, sin animar) y se la quita cuando aparece al hacer scroll.
+   Sin JavaScript todo se ve normal: la animación de carga es solo CSS. */
+.revelar {
+    animation: entrada .6s var(--curva-salida) both;
+    animation-delay: calc(var(--orden, 0) * 80ms);
+}
+
+.revelar .barra > span {
+    animation: barra-crece 1.1s var(--curva-salida) both;
+    animation-delay: calc(var(--orden, 0) * 80ms + 200ms);
+}
+
+.revelar.en-espera {
+    animation: none;
+    opacity: 0;
+    transform: translateY(24px);
+}
+
+.revelar.en-espera .barra > span {
+    animation: none;
+    transform: scaleX(0);
+}
+
+/* ---------- Transición entre diapositivas ----------
+   Al activarse una diapositiva, su contenido entra escalonado. */
+.presentacion .carousel-item.active .diapositiva-texto > * {
+    animation: entrada .55s var(--curva-salida) both;
+}
+
+.presentacion .carousel-item.active .diapositiva-texto > *:nth-child(2) {
+    animation-delay: .06s;
+}
+
+.presentacion .carousel-item.active .diapositiva-texto > *:nth-child(3) {
+    animation-delay: .12s;
+}
+
+.presentacion .carousel-item.active .diapositiva-texto > *:nth-child(4) {
+    animation-delay: .18s;
+}
+
+.presentacion .carousel-item.active .diapositiva-texto > *:nth-child(n+5) {
+    animation-delay: .24s;
+}
+
+.presentacion .carousel-item.active .ilustracion > * {
+    animation: entrada .7s var(--curva-salida) .15s both;
+}
+
+.presentacion .carousel-item.active .flujo-pasos li,
+.presentacion .carousel-item.active .roles-lista li {
+    animation: entrada .5s var(--curva-salida) both;
+    animation-delay: calc(var(--orden, 0) * 90ms + .2s);
+}
+
+.presentacion .carousel-item.active .ilustracion .flotante {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: flotar 5s ease-in-out infinite;
+}
+
+/* Botón plegable "Conoce el proyecto": muestra "Ocultar" o "Mostrar" según aria-expanded */
+[aria-expanded="true"] > .si-cerrado,
+[aria-expanded="false"] > .si-abierto {
+    display: none;
+}
+
+[aria-expanded="false"] > .bi-chevron-up {
+    transform: rotate(180deg);
+}
+
+.bi-chevron-up {
+    display: inline-block;
+    transition: transform .25s var(--curva-salida);
+}
+
+
+/* ==========================================================================
+   10. MOVIMIENTO REDUCIDO, PANTALLAS CHICAS E IMPRESIÓN
+   ========================================================================== */
+
+/* Quien pidió menos movimiento en su sistema: nada se mueve y todo se ve de inmediato.
+   animaciones.js tampoco anima los contadores ni arranca el carrusel solo. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .revelar.en-espera {
+        opacity: 1;
+        transform: none;
+    }
+
+    .revelar.en-espera .barra > span {
+        transform: none;
+    }
+
+    .tarjeta-elevable:hover,
+    .tarjeta-elevable:focus-visible {
+        transform: none;
+    }
+}
+
+/* Teléfonos: los decorativos se reducen o se ocultan para dejar sitio al contenido */
+@media (max-width: 575.98px) {
+    .portada {
+        --franja: 64px;
+        border-radius: .75rem;
+    }
+
+    .burbuja-1,
+    .burbuja-3,
+    .burbuja-5 {
+        display: none;
+    }
+
+    .logo-anillos {
+        --tamano-anillos: 150px;
+    }
+
+    .diapositiva {
+        min-height: 0;
+    }
+
+    .flujo-pasos {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Impresión: sin menú, pie, decorativos ni animaciones */
+@media print {
+    header,
+    footer,
+    .no-imprimir,
+    .decoracion,
+    .logo-anillos-svg {
+        display: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .revelar.en-espera {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .revelar.en-espera .barra > span {
+        transform: none !important;
+    }
+
+    .portada {
+        box-shadow: none;
+        padding: 1rem;
+    }
+
+    .portada::before,
+    .portada::after,
+    footer.bg-body-tertiary::after {
+        display: none;
+    }
+}
