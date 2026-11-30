@@ -66,6 +66,8 @@
     --marca-oscura: #0A1A3F;   /* hover de botones, fondos muy oscuros */
     --marca: #004AAD;          /* azul rey: botones, navbar, subtítulos */
     --marca-media: #023A85;    /* degradados y hover */
+    --marca-viva: #1565D8;     /* azul brillante para degradados y botones (5.4:1 con blanco, pasa AA) */
+    --marca-brillo: #4C8DF6;   /* solo decorativo: brillos y anillos */
     --marca-celeste: #7EA9E0;  /* anillo intermedio, círculos pequeños (solo decorativo) */
     --marca-clara: #E3EDFC;    /* fondos suaves */
     --marca-clara-2: #C2DCFD;  /* fondos suaves un poco más intensos */
@@ -73,6 +75,14 @@
 
     /* Texto secundario: marino al 72 % (6.4:1 sobre blanco) */
     --texto-secundario: #4A5578;
+
+    /* Degradado principal: azul rey → azul vivo. Da brillo sin perder contraste. */
+    --degradado-marca: linear-gradient(135deg, var(--marca) 0%, var(--marca-viva) 100%);
+
+    /* Radios: bordes suaves en todo el sitio */
+    --radio-sm: .625rem;
+    --radio: 1rem;
+    --radio-lg: 1.5rem;
 
     /* Nombres anteriores (--eyes-*): se conservan apuntando a la paleta nueva,
        así cualquier regla vieja hereda los colores nuevos sin reescribirla. */
@@ -83,14 +93,15 @@
     --eyes-celeste: var(--marca-celeste);
     --eyes-celeste-200: var(--marca-clara-2);
     --eyes-celeste-100: var(--marca-clara);
-    --eyes-celeste-050: #F3F7FE;
+    --eyes-celeste-050: #F2F7FF;
     --eyes-fondo: var(--marca-blanco);
-    --eyes-borde: rgba(15, 32, 84, .10);
+    --eyes-borde: rgba(0, 74, 173, .12);  /* borde con tinte azul, no gris */
     --eyes-titulos: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-    /* Sombra para tarjetas elevadas (solo en hover y en los héroes) */
-    --sombra-suave: 0 .5rem 1.5rem rgba(15, 32, 84, .10);
-    --sombra-elevada: 0 1rem 2.25rem rgba(15, 32, 84, .16);
+    /* Sombras con tinte azul (más limpias que el gris) */
+    --sombra-suave: 0 .5rem 1.5rem rgba(0, 74, 173, .10);
+    --sombra-elevada: 0 1rem 2.5rem rgba(0, 74, 173, .20);
+    --sombra-boton: 0 .5rem 1.25rem rgba(21, 101, 216, .35);
 
     /* Curva de las animaciones: arranca rápido y frena suave */
     --curva-salida: cubic-bezier(.22, 1, .36, 1);
@@ -103,16 +114,17 @@
     --bs-secondary-color: var(--texto-secundario);
     --bs-tertiary-bg: var(--eyes-celeste-050);
     --bs-border-color: var(--eyes-borde);
-    --bs-border-radius: .5rem;
-    --bs-border-radius-lg: .75rem;
-    --bs-border-radius-sm: .375rem;
+    --bs-border-radius: var(--radio-sm);
+    --bs-border-radius-lg: var(--radio);
+    --bs-border-radius-sm: .5rem;
+    --bs-border-radius-pill: 50rem;
     --bs-primary: var(--marca);
     --bs-primary-rgb: 0, 74, 173;
     --bs-link-color: var(--marca);
     --bs-link-color-rgb: 0, 74, 173;
     --bs-link-hover-color: var(--marca-marino);
     --bs-link-hover-color-rgb: 15, 32, 84;
-    --bs-focus-ring-color: rgba(0, 74, 173, .35);
+    --bs-focus-ring-color: rgba(21, 101, 216, .35);
 }
 
 
@@ -242,21 +254,37 @@ main:focus {
             rgba(255, 255, 255, .05) 23px),
         linear-gradient(90deg,
             var(--marca) 0%,
-            var(--marca) 55%,
-            var(--marca-media) 100%);
-    border-bottom: 3px solid var(--marca-marino);
+            var(--marca-viva) 100%);
+    border-bottom: 0;
     box-shadow: none !important;
 }
 
-/* Logo blanco del menú. object-fit: contain lo encaja sin deformarlo
-   aunque la imagen tenga otra proporción. */
+/* Marca del menú: ojo del logo + "EYESOFTER" con letras espaciadas (como el logo) */
+.marca-navbar {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+}
+
 .logo-navbar {
     display: block;
-    height: 40px;
+    height: 34px;
     width: auto;
-    max-width: 170px;
-    object-fit: contain;
-    object-position: left center;
+    transition: transform .3s var(--curva-salida);
+}
+
+.marca-navbar-texto {
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: .32em;
+}
+
+/* Al pasar el cursor, el ojo crece un poco */
+@media (hover: hover) {
+    .marca-navbar:hover .logo-navbar {
+        transform: scale(1.08);
+    }
 }
 
 .navbar .nav-link,
@@ -266,8 +294,20 @@ main:focus {
 
 /* Bootstrap pinta los enlaces del menú oscuro al 55 % (3.7:1): se suben a 4.5:1 o más. */
 .navbar-dark .navbar-nav .nav-link {
-    color: rgba(255, 255, 255, .92);
+    color: rgba(255, 255, 255, .95);
     font-weight: 600;
+    border-radius: var(--radio-sm);
+    transition:
+        background-color .2s ease,
+        transform .2s var(--curva-salida);
+}
+
+/* Enlaces del menú: suben 2 px y se iluminan al pasar el cursor */
+@media (hover: hover) {
+    .navbar-dark .navbar-nav .nav-link:hover {
+        background: rgba(255, 255, 255, .14);
+        transform: translateY(-2px);
+    }
 }
 
 .navbar-dark .navbar-nav .nav-link:hover,
@@ -278,14 +318,30 @@ main:focus {
 .navbar-dark .navbar-nav .nav-link.active,
 .navbar-dark .navbar-nav .show > .nav-link {
     color: #fff;
-    background: rgba(255, 255, 255, .14);
-    border-radius: .5rem;
+    background: rgba(255, 255, 255, .20);
+    border-radius: var(--radio-sm);
 }
 
 .navbar .dropdown-menu {
     border: 1px solid var(--eyes-borde);
-    border-radius: .75rem;
-    box-shadow: var(--sombra-suave);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-elevada);
+    padding: .4rem;
+}
+
+/* Opciones de los menús desplegables: se deslizan a la derecha al pasar el cursor */
+.dropdown-item {
+    border-radius: var(--radio-sm);
+    transition:
+        background-color .2s ease,
+        transform .2s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .dropdown-item:hover {
+        background: var(--marca-clara);
+        transform: translateX(3px);
+    }
 }
 
 /* ---------- Pie: blanco con franja degradada arriba y esquina diagonal ---------- */
@@ -304,7 +360,7 @@ footer.bg-body-tertiary::before {
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(90deg, var(--marca-marino), var(--marca));
+    background: linear-gradient(90deg, var(--marca-marino), var(--marca), var(--marca-viva));
     pointer-events: none;
 }
 
@@ -337,10 +393,41 @@ footer.bg-body-tertiary::after {
 /* ---------- Tarjetas: blancas, borde fino, esquinas de 12 px ---------- */
 .card {
     --bs-card-border-color: var(--eyes-borde);
-    --bs-card-border-radius: .75rem;
-    --bs-card-inner-border-radius: calc(.75rem - 1px);
+    --bs-card-border-radius: 1.25rem;
+    --bs-card-inner-border-radius: calc(1.25rem - 1px);
     --bs-card-cap-bg: var(--eyes-celeste-050);
     background: #fff;
+}
+
+/* Tarjetas de las cuadrículas (las que no tienen formularios ni tablas):
+   suben un poco y ganan sombra al pasar el cursor. En formularios no se mueven
+   para no estorbar mientras se escribe. */
+.row > [class*="col"] > .card:not(:has(form, table)) {
+    transition:
+        transform .3s var(--curva-salida),
+        box-shadow .3s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .row > [class*="col"] > .card:not(:has(form, table)):hover {
+        transform: translateY(-3px);
+        box-shadow: var(--sombra-suave) !important;
+    }
+}
+
+/* Listas de la tarjeta (casos urgentes, etc.): la fila se ilumina y se desliza */
+.list-group-item {
+    transition:
+        background-color .2s ease,
+        transform .2s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .list-group-flush > .list-group-item:has(a):hover,
+    .list-group-item-action:hover {
+        background: var(--eyes-celeste-050);
+        transform: translateX(4px);
+    }
 }
 
 .shadow-sm,
@@ -373,9 +460,40 @@ footer.bg-body-tertiary::after {
 }
 
 /* ---------- Botones: un solo relleno (azul rey) y los demás "fantasma" celestes ---------- */
+/* Todos los botones: esquinas suaves y transición de movimiento.
+   Hover: suben 2 px. Clic: se "hunden" (scale .97). Solo transform y box-shadow. */
 .btn {
-    --bs-btn-border-radius: .5rem;
+    --bs-btn-border-radius: .75rem;
     --bs-btn-font-weight: 700;
+    position: relative;
+    transition:
+        color .2s ease,
+        background-color .2s ease,
+        border-color .2s ease,
+        transform .2s var(--curva-salida),
+        box-shadow .2s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .btn:hover:not(:disabled):not(.disabled) {
+        transform: translateY(-2px);
+    }
+}
+
+.btn:active:not(:disabled):not(.disabled) {
+    transform: translateY(0) scale(.97);
+}
+
+/* El icono del botón da un pequeño salto al pasar el cursor */
+.btn .bi {
+    display: inline-block;
+    transition: transform .25s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .btn:hover .bi {
+        transform: scale(1.15);
+    }
 }
 
 .btn-primary,
@@ -392,6 +510,50 @@ footer.bg-body-tertiary::after {
     --bs-btn-disabled-bg: var(--marca);
     --bs-btn-disabled-border-color: var(--marca);
     letter-spacing: .02em;
+    background-image: var(--degradado-marca);
+    /* Borde transparente (no border: 0) para medir igual que los demás botones */
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-border-color: transparent;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Al pasar el cursor el degradado se oscurece un poco */
+.btn-primary:hover,
+.btn-marca:hover,
+.btn-primary:active,
+.btn-marca:active {
+    background-image: linear-gradient(135deg, var(--marca-media) 0%, var(--marca) 100%);
+}
+
+/* Brillo que cruza el botón principal al pasar el cursor (franja blanca diagonal) */
+.btn-primary::before,
+.btn-marca::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .35) 50%, transparent 80%);
+    transform: translateX(-120%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    .btn-primary:hover,
+    .btn-marca:hover {
+        box-shadow: var(--sombra-boton);
+    }
+
+    .btn-primary:hover::before,
+    .btn-marca:hover::before {
+        transform: translateX(260%);
+        transition: transform .7s var(--curva-salida);
+    }
 }
 
 .btn-outline-primary,
@@ -410,8 +572,18 @@ footer.bg-body-tertiary::after {
     --bs-btn-disabled-border-color: var(--eyes-celeste-050);
 }
 
+@media (hover: hover) {
+    .btn-outline-primary:hover,
+    .btn-outline-secondary:hover {
+        box-shadow: 0 .4rem 1rem rgba(0, 74, 173, .15);
+    }
+}
+
+/* Botones claros sobre la barra azul: al pasar el cursor se vuelven blancos */
 .btn-outline-light {
-    --bs-btn-border-radius: .5rem;
+    --bs-btn-hover-color: var(--marca);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: #fff;
 }
 
 /* Botón "Iniciar sesión con Google" (lineamientos de Google: blanco, borde gris, "G" a color). */
@@ -467,14 +639,22 @@ footer.bg-body-tertiary::after {
 /* ---------- Formularios: borde fino y foco azul rey ---------- */
 .form-control,
 .form-select {
-    border-color: rgba(15, 32, 84, .20);
-    border-radius: .5rem;
+    border-color: rgba(0, 74, 173, .22);
+    border-radius: var(--radio-sm);
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.form-control:hover,
+.form-select:hover {
+    border-color: rgba(21, 101, 216, .45);
 }
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--marca);
-    box-shadow: 0 0 0 .2rem rgba(0, 74, 173, .20);
+    border-color: var(--marca-viva);
+    box-shadow: 0 0 0 .25rem rgba(21, 101, 216, .18);
 }
 
 .form-check-input:checked {
@@ -506,7 +686,7 @@ footer.bg-body-tertiary::after {
 }
 
 .table > thead th {
-    background: var(--eyes-celeste-050);
+    background: #EAF2FF;
     color: var(--marca);
     font-size: .8rem;
     font-weight: 800;
@@ -523,7 +703,7 @@ footer.bg-body-tertiary::after {
 
 /* ---------- Avisos, paginación, pestañas y modales ---------- */
 .alert {
-    border-radius: .75rem;
+    border-radius: var(--radio);
 }
 
 .alert-info {
@@ -544,7 +724,7 @@ footer.bg-body-tertiary::after {
 }
 
 .modal-content {
-    border-radius: .75rem;
+    border-radius: var(--radio-lg);
     border: 1px solid var(--eyes-borde);
 }
 
@@ -654,7 +834,7 @@ footer.bg-body-tertiary::after {
 .barra > span {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, var(--marca-media), var(--marca));
+    background: linear-gradient(90deg, var(--marca), var(--marca-viva), var(--marca-brillo));
     border-radius: inherit;
     /* Origen a la izquierda: la animación "crece" de izquierda a derecha con scaleX */
     transform-origin: left center;
@@ -688,7 +868,7 @@ footer.bg-body-tertiary::after {
     overflow: hidden;
     background: #fff;
     border: 1px solid var(--eyes-borde);
-    border-radius: 1rem;
+    border-radius: var(--radio-lg);
     padding: calc(var(--franja) * .75) clamp(1.25rem, 4vw, 3rem);
     box-shadow: var(--sombra-suave);
 }
@@ -710,15 +890,16 @@ footer.bg-body-tertiary::after {
     left: 0;
     background: linear-gradient(135deg,
         var(--marca-marino) 0%,
-        var(--marca) 30%,
+        var(--marca) 18%,
+        var(--marca-viva) 30%,
         transparent 30%,
         transparent 34%,
-        var(--marca-celeste) 34%,
-        var(--marca-celeste) 34.7%,
+        var(--marca-brillo) 34%,
+        var(--marca-brillo) 34.7%,
         transparent 34.7%,
         transparent 38%,
-        var(--marca) 38%,
-        var(--marca) 38.5%,
+        var(--marca-viva) 38%,
+        var(--marca-viva) 38.5%,
         transparent 38.5%,
         transparent 41.5%,
         var(--marca-clara-2) 41.5%,
@@ -732,15 +913,16 @@ footer.bg-body-tertiary::after {
     bottom: 0;
     background: linear-gradient(315deg,
         var(--marca-marino) 0%,
-        var(--marca) 30%,
+        var(--marca) 18%,
+        var(--marca-viva) 30%,
         transparent 30%,
         transparent 34%,
-        var(--marca-celeste) 34%,
-        var(--marca-celeste) 34.7%,
+        var(--marca-brillo) 34%,
+        var(--marca-brillo) 34.7%,
         transparent 34.7%,
         transparent 38%,
-        var(--marca) 38%,
-        var(--marca) 38.5%,
+        var(--marca-viva) 38%,
+        var(--marca-viva) 38.5%,
         transparent 38.5%,
         transparent 41.5%,
         var(--marca-clara-2) 41.5%,
@@ -797,12 +979,11 @@ footer.bg-body-tertiary::after {
 }
 
 .burbuja-solida {
-    background: var(--marca);
+    background: var(--degradado-marca);
 }
 
 .burbuja-clara {
-    background: var(--marca-celeste);
-    opacity: .7;
+    background: var(--marca-brillo);
 }
 
 .burbuja-anillo {
@@ -888,7 +1069,7 @@ footer.bg-body-tertiary::after {
 }
 
 .logo-anillos .anillo-medio {
-    fill: var(--marca-celeste);
+    fill: var(--marca-brillo);
 }
 
 .logo-anillos .anillo-centro {
@@ -908,26 +1089,25 @@ footer.bg-body-tertiary::after {
     stroke: #fff;
     stroke-width: 1.5;
     stroke-dasharray: 18 8;
-    opacity: .9;
 }
 
 .logo-anillos .mira {
     fill: none;
-    stroke: var(--marca);
+    stroke: var(--marca-viva);
     stroke-width: 1.5;
-    opacity: .55;
+    opacity: .8;
 }
 
 .logo-anillos .circuito {
     fill: none;
-    stroke: var(--marca);
+    stroke: var(--marca-viva);
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .logo-anillos .circuito-nodo {
-    fill: var(--marca);
+    fill: var(--marca-viva);
 }
 
 /* transform-box: fill-box hace que cada círculo gire sobre SU propio centro */
@@ -970,9 +1150,8 @@ footer.bg-body-tertiary::after {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 50%;
-    height: 50%;
-    object-fit: contain;
+    width: 54%;
+    height: auto;
     transform: translate(-50%, -50%);
 }
 
@@ -1009,7 +1188,7 @@ footer.bg-body-tertiary::after {
 .filtros-tablero {
     background: var(--eyes-celeste-050);
     border: 1px solid var(--eyes-borde);
-    border-radius: .75rem;
+    border-radius: var(--radio);
     padding: .5rem .75rem;
 }
 
@@ -1040,10 +1219,18 @@ footer.bg-body-tertiary::after {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    background: var(--marca-clara);
-    color: var(--marca);
+    background: var(--degradado-marca);
+    color: #fff;
     font-size: 1.2rem;
     flex: 0 0 auto;
+    box-shadow: 0 .35rem .9rem rgba(21, 101, 216, .30);
+    transition: transform .35s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .card:hover .icono-dato {
+        transform: scale(1.1) rotate(-8deg);
+    }
 }
 
 .etiqueta-dato {
@@ -1072,7 +1259,7 @@ footer.bg-body-tertiary::after {
 }
 
 .presentacion .carousel-inner {
-    border-radius: 1rem;
+    border-radius: var(--radio-lg);
 }
 
 /* Cada diapositiva: texto a la izquierda, ilustración a la derecha */
@@ -1115,10 +1302,11 @@ footer.bg-body-tertiary::after {
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
-    background: var(--marca);
+    background: var(--degradado-marca);
     color: #fff;
     font-size: 1.4rem;
     margin-bottom: .75rem;
+    box-shadow: 0 .4rem 1rem rgba(21, 101, 216, .30);
 }
 
 .diapositiva ul {
@@ -1152,6 +1340,18 @@ footer.bg-body-tertiary::after {
     position: relative;
     width: min(15rem, 75%);
     height: auto;
+}
+
+/* Ilustración hecha con un icono grande (carrusel de "Cuida tu vista") */
+.ilustracion-icono {
+    position: relative;
+    font-size: clamp(4rem, 10vw, 6.5rem);
+    color: var(--marca-viva);
+    line-height: 1;
+}
+
+.presentacion .carousel-item.active .ilustracion-icono {
+    animation: flotar 5s ease-in-out infinite;
 }
 
 /* Colores de las ilustraciones SVG */
@@ -1206,7 +1406,7 @@ footer.bg-body-tertiary::after {
     padding: .5rem .65rem;
     background: #fff;
     border: 1px solid var(--marca-clara-2);
-    border-radius: .75rem;
+    border-radius: var(--radio);
     font-weight: 700;
     font-size: .85rem;
     color: var(--marca-marino);
@@ -1265,10 +1465,25 @@ footer.bg-body-tertiary::after {
     bottom: .75rem;
     border: 0;
     border-radius: 50%;
-    background: var(--marca);
+    background: var(--degradado-marca);
     opacity: 1;
     color: #fff;
     font-size: 1.25rem;
+    box-shadow: 0 .4rem 1rem rgba(21, 101, 216, .30);
+    transition: transform .2s var(--curva-salida);
+}
+
+/* Flechas del carrusel: crecen al pasar el cursor y se hunden al hacer clic */
+@media (hover: hover) {
+    .presentacion .carousel-control-prev:hover,
+    .presentacion .carousel-control-next:hover {
+        transform: scale(1.1);
+    }
+}
+
+.presentacion .carousel-control-prev:active,
+.presentacion .carousel-control-next:active {
+    transform: scale(.95);
 }
 
 .presentacion .carousel-control-prev {
@@ -1279,8 +1494,6 @@ footer.bg-body-tertiary::after {
     right: .75rem;
 }
 
-.presentacion .carousel-control-prev:hover,
-.presentacion .carousel-control-next:hover,
 .presentacion .carousel-control-prev:focus-visible,
 .presentacion .carousel-control-next:focus-visible {
     background: var(--marca-media);
@@ -1299,8 +1512,8 @@ footer.bg-body-tertiary::after {
     border-radius: 50%;
     border: 0;
     margin: 0 6px;
-    background-color: var(--marca-marino);
-    opacity: .3;
+    background-color: var(--marca-viva);
+    opacity: .35;
     transition: opacity .3s ease, transform .3s var(--curva-salida);
 }
 
@@ -1502,8 +1715,24 @@ footer.bg-body-tertiary::after {
     }
 
     .tarjeta-elevable:hover,
-    .tarjeta-elevable:focus-visible {
-        transform: none;
+    .tarjeta-elevable:focus-visible,
+    .btn:hover,
+    .btn:active,
+    .btn:hover .bi,
+    .card:hover,
+    .card:hover .icono-dato,
+    .list-group-item:hover,
+    .dropdown-item:hover,
+    .navbar-dark .navbar-nav .nav-link:hover,
+    .marca-navbar:hover .logo-navbar,
+    .presentacion .carousel-control-prev:hover,
+    .presentacion .carousel-control-next:hover {
+        transform: none !important;
+    }
+
+    .btn-primary::before,
+    .btn-marca::before {
+        display: none;
     }
 }
 
@@ -1523,6 +1752,15 @@ footer.bg-body-tertiary::after {
 
     .logo-anillos {
         --tamano-anillos: 150px;
+    }
+
+    .logo-navbar {
+        height: 28px;
+    }
+
+    .marca-navbar-texto {
+        font-size: .85rem;
+        letter-spacing: .24em;
     }
 
     .diapositiva {
