@@ -31,7 +31,7 @@
         <circle class="anillo-centro" cx="120" cy="120" r="68" />
         <circle class="mira" cx="120" cy="120" r="63" />
     </svg>
-    @* SUPOSICIÓN: no conozco la proporción del PNG; width/height reservan un cuadrado
-       y object-fit: contain (site.css) lo encaja sin deformarlo. *@
-    <img class="logo-anillos-img" src="~/img/logo-eyesofter.png" alt="EYESOFTER" width="160" height="160" />
+    @* width/height = medidas reales del PNG (1058×519): el navegador conoce la proporción
+       y reserva el espacio. El tamaño visible lo pone site.css (.logo-anillos-img). *@
+    <img class="logo-anillos-img" src="~/img/logo-eyesofter.png" alt="EYESOFTER" width="1058" height="519" />
 </div>

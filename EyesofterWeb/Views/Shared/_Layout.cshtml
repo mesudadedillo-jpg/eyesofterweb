@@ -29,10 +29,13 @@
     <header>
         <nav class="navbar navbar-expand-xl navbar-dark bg-marca shadow-sm" aria-label="Menú principal">
             <div class="container">
-                <a class="navbar-brand py-1" asp-controller="Home" asp-action="Index">
-                    @* Logo blanco para el fondo azul. Para cambiarlo, reemplaza el archivo en wwwroot/img.
-                       width/height reservan el espacio (sin saltos); object-fit: contain lo encaja. *@
-                    <img class="logo-navbar" src="~/img/logo-eyesofter-blanco.png" alt="EYESOFTER" width="150" height="40" />
+                <a class="navbar-brand marca-navbar py-1" asp-controller="Home" asp-action="Index">
+                    @* Ojo del logo en blanco para el fondo azul (el logo completo, con su texto, quedaría
+                       ilegible a esta altura). Para cambiarlo, reemplaza el archivo en wwwroot/img.
+                       width/height son las medidas reales del PNG: el navegador reserva el espacio (sin saltos).
+                       El texto va aria-hidden porque el alt de la imagen ya dice "EYESOFTER". *@
+                    <img class="logo-navbar" src="~/img/logo-eyesofter-ojo-blanco.png" alt="EYESOFTER" width="1054" height="414" />
+                    <span class="marca-navbar-texto" aria-hidden="true">EYESOFTER</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
                         aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú">
