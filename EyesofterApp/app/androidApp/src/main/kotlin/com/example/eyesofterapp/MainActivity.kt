@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         crearCanalAvisos(this)
+        // Si este APK no trae Firebase, revisa la bandeja cada 15 min y notifica (respaldo).
+        RevisarAvisosWorker.programar(this)
         rutaPush.value = intent?.getStringExtra(EXTRA_RUTA)
 
         setContent {

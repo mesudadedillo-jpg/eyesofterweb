@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.fragment)
     implementation(libs.play.services.code.scanner)   // escanear el QR del especialista
+    implementation(libs.androidx.work.runtime)        // notificaciones de respaldo sin Firebase
     debugImplementation(libs.compose.uiTooling)
 }
 

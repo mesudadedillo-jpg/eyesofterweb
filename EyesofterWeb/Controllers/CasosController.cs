@@ -70,6 +70,8 @@ namespace EyesofterWeb.Controllers
             if (f.Estado.HasValue) q = q.Where(c => c.Estado == f.Estado);
             if (f.Semaforo.HasValue) q = q.Where(c => c.Semaforo == f.Semaforo);
             if (f.Nivel.HasValue) q = q.Where(c => c.Alumno!.Nivel == f.Nivel);
+            // Secundaria solo tiene 1° a 3°: un grado mayor (por ejemplo, en un enlace guardado) se ignora.
+            if (f.Nivel.HasValue && f.Grado > GrupoEscolar.GradoMaximo(f.Nivel.Value)) f.Grado = null;
             if (f.Grado.HasValue) q = q.Where(c => c.Alumno!.Grado == f.Grado);
             if (!string.IsNullOrWhiteSpace(f.Grupo)) q = q.Where(c => c.Alumno!.Grupo == f.Grupo.ToUpper());
             if (f.CampanaId.HasValue) q = q.Where(c => c.Tamizaje != null && c.Tamizaje.CampanaId == f.CampanaId);

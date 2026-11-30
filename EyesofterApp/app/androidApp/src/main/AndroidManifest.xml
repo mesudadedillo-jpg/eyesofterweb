@@ -29,7 +29,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="${permitirHttp}"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.Eyesofter">
 
         <!-- Presta a la app de cámara el archivo donde debe guardar la foto. -->
         <provider
@@ -53,6 +53,13 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="eyesofter_avisos" />
+        <!-- Ícono pequeño (un solo color) de las push que Android muestra con la app cerrada. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_launcher_foreground" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/eyes_marino" />
 
         <activity
             android:launchMode="singleTop"

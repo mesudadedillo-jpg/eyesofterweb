@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tema de la app. Igual al que había (Material claro sin barra de acción), pero con fondo
+    marino al arrancar: así, mientras Android abre la app, se ve el mismo color que la
+    pantalla de carga (PantallaCarga.kt) y no un destello blanco.
+-->
+<resources>
+    <color name="eyes_marino">#0F2054</color>
+
+    <style name="Theme.Eyesofter" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/eyes_marino</item>
+    </style>
+</resources>

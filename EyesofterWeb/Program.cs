@@ -67,6 +67,8 @@ builder.Services
     // Las escuelas de la cuenta viajan como claims y se recalculan en cada petición.
     .AddClaimsPrincipalFactory<FabricaClaimsEyesofter>()
     .AddErrorDescriber<IdentityErroresEspanol>()
+    // "Confiar en este dispositivo" en la verificación en dos pasos, con registro en la base.
+    .AddSignInManager<SignInManagerEyesofter>()
     .AddDefaultTokenProviders();
 
 // ---------- Iniciar sesión con Google (opcional: solo si hay GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET) ----------

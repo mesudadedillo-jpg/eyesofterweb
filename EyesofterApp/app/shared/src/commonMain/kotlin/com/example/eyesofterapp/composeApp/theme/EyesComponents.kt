@@ -57,6 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eyesofterapp.app.shared.generated.resources.Res
+import eyesofterapp.app.shared.generated.resources.logo_eyesofter_ojo
+import org.jetbrains.compose.resources.painterResource
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -79,54 +82,26 @@ import kotlin.math.sin
 // ---------------------------------------------------------------------------
 
 /**
- * El logotipo de EYESOFTER Web (Views/Shared/_Logo.cshtml) convertido a
- * ImageVector: un ojo con mira en el iris y líneas de "circuito" a los lados.
- * Los trazos (pathData) son los mismos del SVG original, con su caja de 64 × 32.
- * Se dibuja en negro y luego se "tiñe" con el color que se pida.
+ * Proporción del logotipo oficial (ancho ÷ alto de logo_eyesofter_ojo.png: 1054 × 414 px).
+ * Con ella la altura se calcula sola a partir del ancho.
  */
-private val LogoEyesofter: ImageVector by lazy {
-    // Ayudante: agrega un trazo SVG con el grosor indicado (o relleno si fill = true).
-    fun ImageVector.Builder.trazo(d: String, grosor: Float = 2f, fill: Boolean = false) =
-        addPath(
-            pathData = addPathNodes(d),
-            fill = if (fill) SolidColor(Color.Black) else null,
-            stroke = if (fill) null else SolidColor(Color.Black),
-            strokeLineWidth = grosor,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round
-        )
+private const val PROPORCION_LOGO = 1054f / 414f
 
-    ImageVector.Builder(
-        name = "LogoEyesofter",
-        defaultWidth = 64.dp, defaultHeight = 32.dp,
-        viewportWidth = 64f, viewportHeight = 32f
-    ).apply {
-        // Contorno del ojo
-        trazo("M13 16c5-7.5 11.5-11 19-11s14 3.5 19 11c-5 7.5-11.5 11-19 11S18 23.5 13 16z")
-        // Iris (círculo de radio 6.5) y pupila (círculo relleno de radio 2.4)
-        trazo("M25.5 16a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z")
-        trazo("M29.6 16a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0z", fill = true)
-        // Mira (cuatro marcas alrededor del iris)
-        trazo("M32 7.5v3M32 21.5v3M23.5 16h3M37.5 16h3", grosor = 1.6f)
-        // Líneas de circuito y sus terminales
-        trazo("M13 16H8l-3.5-4M13 16H8l-3.5 4M51 16h5l3.5-4M51 16h5l3.5 4", grosor = 1.6f)
-        for (c in listOf("M2.3 11a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z",
-                         "M2.3 21a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z",
-                         "M59.1 11a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z",
-                         "M59.1 21a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z")) {
-            trazo(c, fill = true)
-        }
-    }.build()
-}
-
-/** Dibuja el logotipo. width: ancho deseado (la altura es la mitad). */
+/**
+ * Dibuja el logotipo OFICIAL de EYESOFTER: el ojo con líneas de circuito que usa la web
+ * (EyesofterWeb/wwwroot/img/logo-eyesofter-ojo-blanco.png, copiado a composeResources/drawable).
+ * La imagen es blanca con fondo transparente, así que ColorFilter.tint la pinta del color que
+ * se pida (marino en fondos claros, blanco en la barra, verde en la pausa visual...).
+ * width: ancho deseado; la altura sale de la proporción del logo.
+ * (Antes era un ojo simplificado dibujado con trazos; se reemplazó por el logo oficial.)
+ */
 @Composable
 fun EyesLogo(width: Dp, color: Color = EyesColors.Marino, modifier: Modifier = Modifier) {
     Image(
-        imageVector = LogoEyesofter,
+        painter = painterResource(Res.drawable.logo_eyesofter_ojo),
         contentDescription = "Logotipo de EYESOFTER",
         colorFilter = ColorFilter.tint(color),
-        modifier = modifier.width(width).aspectRatio(2f)
+        modifier = modifier.width(width).aspectRatio(PROPORCION_LOGO)
     )
 }
 
@@ -134,7 +109,7 @@ fun EyesLogo(width: Dp, color: Color = EyesColors.Marino, modifier: Modifier = M
 @Composable
 fun EyesMarca(color: Color = EyesColors.Marino, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        EyesLogo(width = 36.dp, color = color)
+        EyesLogo(width = 44.dp, color = color)   // el logo oficial es más ancho que alto (2.5 : 1)
         Text(
             text = "EYESOFTER",
             style = MaterialTheme.typography.titleMedium,

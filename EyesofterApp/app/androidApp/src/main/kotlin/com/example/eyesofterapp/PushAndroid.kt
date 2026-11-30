@@ -36,6 +36,39 @@ fun crearCanalAvisos(context: Context) {
 }
 
 /**
+ * Muestra una notificación de EYESOFTER. La usan las push de Firebase (AvisosFirebase) y el
+ * respaldo sin Firebase (RevisarAvisosWorker), para que se vean igual.
+ * Al tocarla abre la app en la pantalla de [ruta] ("tamizaje/12", "seguimiento"...).
+ *
+ * El ícono pequeño debe ser de UN solo color con fondo transparente (Android lo pinta de blanco
+ * en la barra de estado): por eso se usa ic_launcher_foreground (el ojo en trazos), y no el
+ * ícono de colores de la app, que se veía como un cuadro blanco.
+ */
+fun mostrarAviso(context: Context, id: String, titulo: String, texto: String, ruta: String?) {
+    if (Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) return   // la persona no dio permiso: el aviso sigue en la bandeja de la app
+    crearCanalAvisos(context)
+    val abrir = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        ruta?.let { putExtra(EXTRA_RUTA, it) }
+    }
+    val pendiente = PendingIntent.getActivity(context, id.hashCode(), abrir,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val n = NotificationCompat.Builder(context, CANAL_AVISOS)
+        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setColor(0xFF0F2054.toInt())          // marino de EYESOFTER (círculo del ícono en Android)
+        .setContentTitle(titulo)
+        .setContentText(texto)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setAutoCancel(true)
+        .setContentIntent(pendiente)
+        .build()
+    NotificationManagerCompat.from(context).notify(id.hashCode(), n)
+}
+
+/**
  * Firebase Cloud Messaging (M-RI-02). Debe crearse antes de onStart (registra el lanzador del permiso).
  * Si el proyecto no tiene google-services.json, Firebase no se inicializa y [token] devuelve null.
  */
@@ -48,7 +81,9 @@ class PushAndroid(private val activity: ComponentActivity) : Push {
     }
 
     override suspend fun token(): String? {
-        if (FirebaseApp.getApps(activity).isEmpty()) return null
+        // El permiso de notificaciones (Android 13+) se pide SIEMPRE al iniciar sesión, haya o no
+        // Firebase: sin él tampoco se ven las notificaciones de respaldo (RevisarAvisosWorker).
+        // Antes se pedía solo con Firebase, y sin Firebase la app nunca podía notificar.
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -57,6 +92,7 @@ class PushAndroid(private val activity: ComponentActivity) : Push {
             pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
             r.await()
         }
+        if (FirebaseApp.getApps(activity).isEmpty()) return null
         return suspendCancellableCoroutine { c ->
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { c.resume(it) }
@@ -72,25 +108,7 @@ class AvisosFirebase : FirebaseMessagingService() {
         // Con la app cerrada, Android muestra la "notification" solo; aquí llega cuando está abierta.
         val titulo = mensaje.notification?.title ?: mensaje.data["titulo"] ?: "EYESOFTER"
         val texto = mensaje.notification?.body ?: mensaje.data["mensaje"] ?: return
-        crearCanalAvisos(this)
-        val abrir = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            mensaje.data["ruta"]?.let { putExtra(EXTRA_RUTA, it) }
-        }
-        val pendiente = PendingIntent.getActivity(this, mensaje.data["notificacionId"].hashCode(), abrir,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(this, CANAL_AVISOS)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(titulo)
-            .setContentText(texto)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pendiente)
-            .build()
-        if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            NotificationManagerCompat.from(this).notify(mensaje.data["notificacionId"].hashCode(), n)
-        }
+        mostrarAviso(this, mensaje.data["notificacionId"] ?: texto, titulo, texto, mensaje.data["ruta"])
     }
 
     /** El token se vuelve a registrar en el servidor la próxima vez que se abre la sesión. */
