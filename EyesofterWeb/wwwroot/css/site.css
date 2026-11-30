@@ -1292,7 +1292,10 @@ footer.bg-body-tertiary::after {
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: .01em;
-    font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+    font-family: var(--eyes-titulos);
+    font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+    line-height: 1.2;
+    margin-bottom: .6rem;
 }
 
 .diapositiva-icono {

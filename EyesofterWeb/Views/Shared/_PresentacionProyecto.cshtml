@@ -18,8 +18,8 @@
 *@
 @{
     var nivel = ViewData["PresentacionNivel"] as int? ?? 2;
-    var etiquetaTitulo = nivel == 3 ? "h3" : "h2";
-    var etiquetaDiapositiva = nivel == 3 ? "h4" : "h3";
+    // Nivel de los títulos para el lector de pantalla (role="heading" + aria-level).
+    var nivelDiapositiva = nivel + 1;
     const int total = 5;
     var titulos = new[]
     {
@@ -32,8 +32,9 @@
 }
 
 <section class="presentacion" aria-labelledby="tituloPresentacion">
-    @* Las etiquetas h2/h3 son constantes de este archivo (no vienen del usuario), por eso Html.Raw es seguro aquí. *@
-    @Html.Raw($"<{etiquetaTitulo} id=\"tituloPresentacion\" class=\"{(nivel == 3 ? "h5" : "titulo-portada h2")} mb-3\">")¿Qué es EYESOFTER Suite?@Html.Raw($"</{etiquetaTitulo}>")
+    @* Título con role="heading": su nivel cambia según la página (2 en Bienvenida, 3 en el dashboard).
+       No se arma la etiqueta con Html.Raw: Razor confunde "texto@Html" con un correo y lo imprime tal cual. *@
+    <div id="tituloPresentacion" role="heading" aria-level="@nivel" class="@(nivel == 3 ? "h5" : "titulo-portada h2") mb-3">¿Qué es EYESOFTER Suite?</div>
 
     <div id="carruselProyecto"
          class="carousel slide carousel-fade"
@@ -76,7 +77,7 @@
                     <div class="diapositiva-texto">
                         <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
                         <p class="diapositiva-paso mb-1">Paso 1 de @total</p>
-                        @Html.Raw($"<{etiquetaDiapositiva} class=\"diapositiva-titulo\">")La salud visual escolar y la detección tardía@Html.Raw($"</{etiquetaDiapositiva}>")
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">La salud visual escolar y la detección tardía</div>
                         <p>
                             Un tamizaje visual en la escuela detecta a los alumnos con indicios de problemas de la vista,
                             pero detectar no basta: hace falta dar seguimiento a cada caso hasta que el alumno tiene
@@ -109,7 +110,7 @@
                     <div class="diapositiva-texto">
                         <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-window-stack"></i></span>
                         <p class="diapositiva-paso mb-1">Paso 2 de @total</p>
-                        @Html.Raw($"<{etiquetaDiapositiva} class=\"diapositiva-titulo\">")Portal web + app multiplataforma@Html.Raw($"</{etiquetaDiapositiva}>")
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Portal web + app multiplataforma</div>
                         <p>
                             EYESOFTER Suite es el sistema de gestión del programa de tamizaje visual escolar:
                             da seguimiento a los alumnos con indicios de problemas de la vista, desde el tamizaje
@@ -148,7 +149,7 @@
                     <div class="diapositiva-texto">
                         <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
                         <p class="diapositiva-paso mb-1">Paso 3 de @total</p>
-                        @Html.Raw($"<{etiquetaDiapositiva} class=\"diapositiva-titulo\">")Del tamizaje al cierre del caso@Html.Raw($"</{etiquetaDiapositiva}>")
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Del tamizaje al cierre del caso</div>
                         <p>
                             El resultado del tamizaje llega del sistema de escritorio. Si es <strong>amarillo o rojo</strong>,
                             se abre solo un caso (expediente) con su línea de tiempo.
@@ -184,7 +185,7 @@
                     <div class="diapositiva-texto">
                         <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
                         <p class="diapositiva-paso mb-1">Paso 4 de @total</p>
-                        @Html.Raw($"<{etiquetaDiapositiva} class=\"diapositiva-titulo\">")Un portal para cada persona@Html.Raw($"</{etiquetaDiapositiva}>")
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Un portal para cada persona</div>
                         <ul class="mb-0">
                             <li><strong>Dirección:</strong> cuentas de usuarios, indicadores, reportes y bitácora de auditoría.</li>
                             <li><strong>Enfermería:</strong> casos, comprobantes, avisos y seguimiento de lectura.</li>
@@ -211,7 +212,7 @@
                     <div class="diapositiva-texto">
                         <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
                         <p class="diapositiva-paso mb-1">Paso 5 de @total</p>
-                        @Html.Raw($"<{etiquetaDiapositiva} class=\"diapositiva-titulo\">")Beneficios e indicadores@Html.Raw($"</{etiquetaDiapositiva}>")
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Beneficios e indicadores</div>
                         <ul class="mb-0">
                             <li>Tablero con alumnos evaluados, casos abiertos, tasa de casos resueltos y días promedio entre la detección y la atención.</li>
                             <li>Comparativo entre ciclos escolares y campañas, con reportes en PDF y Excel.</li>
