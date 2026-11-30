@@ -1409,12 +1409,12 @@ footer.bg-body-tertiary::after {
    .en-espera (oculta, sin animar) y se la quita cuando aparece al hacer scroll.
    Sin JavaScript todo se ve normal: la animación de carga es solo CSS. */
 .revelar {
-    animation: entrada .6s var(--curva-salida) both;
+    animation: entrada .6s var(--curva-salida) backwards;
     animation-delay: calc(var(--orden, 0) * 80ms);
 }
 
 .revelar .barra > span {
-    animation: barra-crece 1.1s var(--curva-salida) both;
+    animation: barra-crece 1.1s var(--curva-salida) backwards;
     animation-delay: calc(var(--orden, 0) * 80ms + 200ms);
 }
 
@@ -1432,7 +1432,7 @@ footer.bg-body-tertiary::after {
 /* ---------- Transición entre diapositivas ----------
    Al activarse una diapositiva, su contenido entra escalonado. */
 .presentacion .carousel-item.active .diapositiva-texto > * {
-    animation: entrada .55s var(--curva-salida) both;
+    animation: entrada .55s var(--curva-salida) backwards;
 }
 
 .presentacion .carousel-item.active .diapositiva-texto > *:nth-child(2) {
@@ -1452,12 +1452,12 @@ footer.bg-body-tertiary::after {
 }
 
 .presentacion .carousel-item.active .ilustracion > * {
-    animation: entrada .7s var(--curva-salida) .15s both;
+    animation: entrada .7s var(--curva-salida) .15s backwards;
 }
 
 .presentacion .carousel-item.active .flujo-pasos li,
 .presentacion .carousel-item.active .roles-lista li {
-    animation: entrada .5s var(--curva-salida) both;
+    animation: entrada .5s var(--curva-salida) backwards;
     animation-delay: calc(var(--orden, 0) * 90ms + .2s);
 }
 
