@@ -5,22 +5,30 @@
 }
 <div class="row justify-content-center">
     <div class="col-lg-9">
-        <div class="d-flex align-items-center gap-3 mb-3">
-            <i class="bi bi-phone text-primary display-5" aria-hidden="true"></i>
-            <div>
-                <h1 class="h2 mb-0">Descarga la app EYESOFTER</h1>
-                <p class="text-body-secondary mb-0">Recibe en tu teléfono los resultados de la vista de tus hijos, los avisos de la escuela y el pase médico con QR.</p>
+        @* Encabezado con el estilo de la portada; el teléfono "flota" (solo decorativo) *@
+        <section class="portada portada-compacta mb-4" aria-labelledby="tituloApp">
+            <partial name="_Decoracion" />
+            <div class="d-flex flex-wrap align-items-center gap-4">
+                <span class="app-telefono" aria-hidden="true"><i class="bi bi-phone"></i></span>
+                <div class="flex-grow-1">
+                    <p class="etiqueta-portada">EYESOFTER Suite · App móvil</p>
+                    <h1 id="tituloApp" class="titulo-portada mb-2">Descarga la app EYESOFTER</h1>
+                    <p class="subtitulo-portada mb-0">Recibe en tu teléfono los resultados de la vista de tus hijos, los avisos de la escuela y el pase médico con QR.</p>
+                </div>
             </div>
-        </div>
+        </section>
 
         <div class="row g-3 mb-3">
             <div class="col-md-7">
                 <section class="card shadow-sm h-100" aria-labelledby="android">
                     <div class="card-body">
                         <h2 id="android" class="h5"><i class="bi bi-android2 me-1 text-success" aria-hidden="true"></i>Teléfonos Android</h2>
-                        <a class="btn btn-marca btn-lg my-2" href="@urlApk" rel="noopener">
-                            <i class="bi bi-download me-1" aria-hidden="true"></i>Descargar la app (APK)
-                        </a>
+                        @* btn-descarga: halo que late, la flecha "baja" al pasar el cursor y el botón se hunde al tocarlo *@
+                        <span class="descarga-envoltura my-2">
+                            <a class="btn btn-marca btn-lg btn-descarga" href="@urlApk" rel="noopener">
+                                <i class="bi bi-download" aria-hidden="true"></i>Descargar la app (APK)
+                            </a>
+                        </span>
                         <ol class="small mb-0 mt-2">
                             <li>Toca <strong>Descargar la app</strong> y abre el archivo <code>eyesofter.apk</code> cuando termine.</li>
                             <li>Si el teléfono lo pide, permite <strong>"Instalar apps desconocidas"</strong> para tu navegador. Es normal: la app todavía no está en la Play Store.</li>

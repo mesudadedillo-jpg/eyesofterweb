@@ -35,8 +35,13 @@ namespace EyesofterWeb.Controllers
             return View();
         }
 
+        /// <summary>Misma página que el aviso, con la pestaña de términos abierta: también necesita la versión.</summary>
         [AllowAnonymous]
-        public IActionResult Terminos() => View();
+        public IActionResult Terminos()
+        {
+            ViewBag.Version = _opciones.VersionAvisoPrivacidad;
+            return View();
+        }
 
         /// <summary>"Tu información está segura": qué hacemos para proteger los datos, en palabras sencillas.</summary>
         [AllowAnonymous]
