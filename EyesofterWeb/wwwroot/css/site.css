@@ -820,7 +820,7 @@ footer.bg-body-tertiary::after {
 .burbuja-1 {
     width: 22px;
     height: 22px;
-    top: 14%;
+    top: 6%;
     right: 34%;
     animation-delay: 0s;
 }
@@ -844,7 +844,7 @@ footer.bg-body-tertiary::after {
 .burbuja-4 {
     width: 16px;
     height: 16px;
-    top: 10%;
+    top: 5%;
     right: 6%;
     animation-delay: -1s;
 }
@@ -1522,6 +1522,7 @@ footer.bg-body-tertiary::after {
 
     .burbuja-1,
     .burbuja-3,
+    .burbuja-4,
     .burbuja-5 {
         display: none;
     }
