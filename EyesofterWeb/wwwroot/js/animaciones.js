@@ -261,6 +261,28 @@
 
 
     // ----------------------------------------------------------------------
+    // 5. PESTAÑAS QUE CAMBIAN LA DIRECCIÓN
+    // <ul data-pestanas-url> con enlaces <a href data-bs-toggle="tab" data-titulo>:
+    // al cambiar de pestaña se actualiza la URL (sin recargar) y el título de la pestaña
+    // del navegador, para que recargar o compartir el enlace abra la misma pestaña.
+    // ----------------------------------------------------------------------
+    function prepararPestanasConUrl() {
+        if (!window.history || !window.history.replaceState) return;
+
+        document.querySelectorAll('[data-pestanas-url]').forEach(function (lista) {
+            lista.addEventListener('shown.bs.tab', function (e) {
+                var enlace = e.target;
+                var destino = enlace.getAttribute('href');
+                if (destino) window.history.replaceState(null, '', destino);
+                if (enlace.dataset.titulo) {
+                    document.title = enlace.dataset.titulo + ' - EYESOFTER Web';
+                }
+            });
+        });
+    }
+
+
+    // ----------------------------------------------------------------------
     // Arranque. El script va al final del <body>, así que el HTML ya existe.
     // El orden importa: primero el plegable (puede ocultar el carrusel) y luego el carrusel.
     // ----------------------------------------------------------------------
@@ -268,4 +290,5 @@
     prepararEntradas();
     prepararContadores();
     prepararCarruseles();
+    prepararPestanasConUrl();
 })();

@@ -1292,7 +1292,10 @@ footer.bg-body-tertiary::after {
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: .01em;
-    font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+    font-family: var(--eyes-titulos);
+    font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+    line-height: 1.2;
+    margin-bottom: .6rem;
 }
 
 .diapositiva-icono {
@@ -1532,6 +1535,341 @@ footer.bg-body-tertiary::after {
 
 
 /* ==========================================================================
+   8b. NUEVO — PRIVACIDAD Y TÉRMINOS, BOTONES DE LA APP
+   ========================================================================== */
+
+/* ---------- Resumen "en pocas palabras" del encabezado ---------- */
+.legal-resumen {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: .6rem;
+}
+
+.legal-resumen li {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    background: var(--eyes-celeste-050);
+    border: 1px solid var(--eyes-borde);
+    border-radius: var(--radio);
+    padding: .6rem .8rem;
+    font-weight: 600;
+    font-size: .92rem;
+    color: var(--marca-marino);
+}
+
+.legal-resumen .bi {
+    color: var(--marca-viva);
+    font-size: 1.1rem;
+    line-height: 1.3;
+}
+
+/* ---------- Pestañas Aviso / Términos ---------- */
+.legal-pestanas {
+    gap: .5rem;
+}
+
+/* Teléfono: las dos pestañas lado a lado, del mismo ancho y sin icono */
+@media (max-width: 575.98px) {
+    .legal-pestanas {
+        flex-wrap: nowrap;
+    }
+
+    .legal-pestanas .nav-item {
+        flex: 1 1 0;
+    }
+
+    .legal-pestanas .nav-link {
+        width: 100%;
+        text-align: center;
+        font-size: .85rem;
+        padding: .55rem .5rem;
+    }
+
+    .legal-pestanas .nav-link .bi {
+        display: none;
+    }
+}
+
+.legal-pestanas .nav-link {
+    font-weight: 700;
+    color: var(--marca);
+    background: #fff;
+    border: 1px solid var(--eyes-borde);
+    transition:
+        background-color .2s ease,
+        color .2s ease,
+        transform .2s var(--curva-salida),
+        box-shadow .2s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .legal-pestanas .nav-link:not(.active):hover {
+        transform: translateY(-2px);
+        box-shadow: var(--sombra-suave);
+    }
+}
+
+/* La pestaña activa lleva el degradado de la marca */
+.legal-pestanas .nav-link.active {
+    color: #fff;
+    background-image: var(--degradado-marca);
+    border-color: transparent;
+    box-shadow: var(--sombra-boton);
+}
+
+/* ---------- Apartados del aviso y de los términos como tarjetas ---------- */
+.legal-bloques {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+@media (min-width: 992px) {
+    .legal-bloques {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.legal-bloque {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--eyes-borde);
+    border-radius: 1.25rem;
+    padding: 1.25rem 1.4rem;
+    transition:
+        transform .3s var(--curva-salida),
+        box-shadow .3s var(--curva-salida);
+}
+
+@media (hover: hover) {
+    .legal-bloque:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--sombra-suave);
+    }
+}
+
+.legal-bloque h2 {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .75rem;
+}
+
+.legal-bloque ul {
+    padding-left: 1.1rem;
+}
+
+.legal-bloque ul li + li {
+    margin-top: .35rem;
+}
+
+/* Términos: número grande y claro en la esquina. El <ol> ya lo anuncia al lector de
+   pantalla, por eso el texto alternativo del número va vacío (content: … / ""). */
+.legal-numerada {
+    counter-reset: termino;
+}
+
+.legal-numerada > .legal-bloque {
+    counter-increment: termino;
+}
+
+.legal-numerada > .legal-bloque::after {
+    content: counter(termino) / "";
+    position: absolute;
+    top: .9rem;
+    right: 1.2rem;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--marca-clara-2);
+    pointer-events: none;
+}
+
+/* Al cambiar de pestaña, las tarjetas entran con fade + slide-up */
+.legal .tab-pane.active .legal-bloque {
+    animation: entrada .5s var(--curva-salida) backwards;
+}
+
+.legal .tab-pane.active .legal-bloque:nth-child(2) {
+    animation-delay: .05s;
+}
+
+.legal .tab-pane.active .legal-bloque:nth-child(3) {
+    animation-delay: .1s;
+}
+
+.legal .tab-pane.active .legal-bloque:nth-child(n+4) {
+    animation-delay: .15s;
+}
+
+.legal-cierre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+/* ---------- Botón "Descarga la app" (pie de página y login) ---------- */
+.btn-app {
+    --bs-btn-color: var(--marca);
+    --bs-btn-bg: var(--marca-clara);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--marca);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--marca-media);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-weight: 700;
+}
+
+/* El teléfono "vibra" al pasar el cursor, como cuando llega un aviso */
+@media (hover: hover) {
+    .btn-app:hover .bi {
+        animation: vibrar .6s ease-in-out;
+    }
+}
+
+/* En el pie el botón es pequeño y conserva sus colores (el pie pinta sus enlaces de gris) */
+footer .btn-app {
+    font-size: .8rem;
+    color: var(--marca) !important;
+}
+
+footer .btn-app:hover,
+footer .btn-app:focus-visible {
+    color: #fff !important;
+}
+
+/* ---------- Demás enlaces del pie: subrayado que crece, color y salto del icono ----------
+   En reposo conservan un subrayado claro (para que se reconozcan como enlaces). Al pasar
+   el cursor, una barra con el degradado de la marca crece de izquierda a derecha (scaleX),
+   el texto se pone azul rey, sube 2 px y el icono da un pequeño salto. */
+.pie-enlaces .link-secondary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: .2rem 0;
+    text-decoration: none;
+    transition:
+        color .2s ease,
+        transform .2s var(--curva-salida);
+}
+
+/* Subrayado claro de reposo */
+.pie-enlaces .link-secondary::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--marca-celeste);
+    pointer-events: none;
+}
+
+/* Barra de color que crece al pasar el cursor */
+.pie-enlaces .link-secondary::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--degradado-marca);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .3s var(--curva-salida);
+    pointer-events: none;
+}
+
+.pie-enlaces .link-secondary .bi {
+    display: inline-block;
+    transition: transform .25s var(--curva-salida);
+}
+
+.pie-enlaces .link-secondary:hover,
+.pie-enlaces .link-secondary:focus-visible {
+    color: var(--marca) !important;
+}
+
+.pie-enlaces .link-secondary:hover::after,
+.pie-enlaces .link-secondary:focus-visible::after {
+    transform: scaleX(1);
+}
+
+@media (hover: hover) {
+    .pie-enlaces .link-secondary:hover {
+        transform: translateY(-2px);
+    }
+
+    .pie-enlaces .link-secondary:hover .bi {
+        transform: translateY(-2px) scale(1.15);
+    }
+}
+
+/* Al hacer clic se "hunde" un poco, como los botones */
+.pie-enlaces .link-secondary:active {
+    transform: translateY(0) scale(.97);
+}
+
+/* ---------- Página de la app ---------- */
+.app-telefono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: var(--degradado-marca);
+    color: #fff;
+    font-size: 2.6rem;
+    box-shadow: var(--sombra-boton);
+    flex: 0 0 auto;
+    animation: flotar 5s ease-in-out infinite;
+}
+
+/* Halo que late alrededor del botón de descarga. Va en el contenedor porque el botón
+   principal recorta lo que sale de él (overflow: hidden, por su brillo). */
+.descarga-envoltura {
+    position: relative;
+    display: inline-block;
+}
+
+.descarga-envoltura::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--marca-viva);
+    border-radius: .75rem;
+    pointer-events: none;
+    animation: halo 2.4s ease-out infinite;
+}
+
+.btn-descarga {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    padding-inline: 1.6rem;
+}
+
+/* La flecha "baja" mientras el cursor está encima: invita a descargar */
+@media (hover: hover) {
+    .btn-descarga:hover .bi {
+        animation: bajar .9s ease-in-out infinite;
+    }
+}
+
+/* ==========================================================================
    9. NUEVO — ANIMACIONES
    ========================================================================== */
 @keyframes girar {
@@ -1583,6 +1921,49 @@ footer.bg-body-tertiary::after {
 
     to {
         opacity: 1;
+    }
+}
+
+/* El icono del teléfono "vibra" (botón Descarga la app) */
+@keyframes vibrar {
+    0%, 100% {
+        transform: rotate(0deg);
+    }
+
+    25% {
+        transform: rotate(-14deg);
+    }
+
+    50% {
+        transform: rotate(10deg);
+    }
+
+    75% {
+        transform: rotate(-6deg);
+    }
+}
+
+/* La flecha de descarga baja y sube */
+@keyframes bajar {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(4px);
+    }
+}
+
+/* Halo que crece y se desvanece alrededor del botón de descarga */
+@keyframes halo {
+    from {
+        transform: scale(1);
+        opacity: .7;
+    }
+
+    to {
+        transform: scale(1.12, 1.45);
+        opacity: 0;
     }
 }
 
@@ -1726,7 +2107,12 @@ footer.bg-body-tertiary::after {
     .navbar-dark .navbar-nav .nav-link:hover,
     .marca-navbar:hover .logo-navbar,
     .presentacion .carousel-control-prev:hover,
-    .presentacion .carousel-control-next:hover {
+    .presentacion .carousel-control-next:hover,
+    .legal-bloque:hover,
+    .legal-pestanas .nav-link:hover,
+    .pie-enlaces .link-secondary:hover,
+    .pie-enlaces .link-secondary:active,
+    .pie-enlaces .link-secondary:hover .bi {
         transform: none !important;
     }
 
@@ -1801,6 +2187,16 @@ footer.bg-body-tertiary::after {
     .portada {
         box-shadow: none;
         padding: 1rem;
+    }
+
+    .legal-pestanas {
+        display: none !important;
+    }
+
+    .legal .tab-pane {
+        display: block !important;
+        opacity: 1 !important;
+        margin-bottom: 1.5rem;
     }
 
     .portada::before,
