@@ -10,7 +10,7 @@ namespace EyesofterWeb.Tests
         [InlineData("/css/site.css", "?v=abc123", "public, max-age=31536000, immutable")]
         [InlineData("/lib/bootstrap/dist/css/bootstrap.min.css", "", "public, max-age=604800")]
         [InlineData("/favicon.svg", "", "public, max-age=604800")]
-        [InlineData("/js/lector-qr.js", "", "public, max-age=3600")]
+        [InlineData("/js/codigo-especialista.js", "", "public, max-age=3600")]
         public void Cache_segun_el_tipo_de_archivo(string ruta, string consulta, string esperado) =>
             Assert.Equal(esperado, ArchivosEstaticos.CacheControl(new PathString(ruta), new QueryString(consulta)));
 

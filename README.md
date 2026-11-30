@@ -34,7 +34,7 @@ ahí sale igual en Android, en la versión de escritorio y en la web de la app. 
 ## Tecnologías
 
 .NET 10 · ASP.NET Core MVC · ASP.NET Core Identity (PBKDF2) · EF Core 10 + Npgsql (PostgreSQL) ·
-QuestPDF · ClosedXML · QRCoder · html5-qrcode · Bootstrap 5.3 (local, sin CDN)
+QuestPDF · ClosedXML · QRCoder · Bootstrap 5.3 (local, sin CDN)
 
 ## Ejecutar en tu computadora
 

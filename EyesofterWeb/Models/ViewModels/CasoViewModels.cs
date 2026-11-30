@@ -107,28 +107,6 @@ namespace EyesofterWeb.Models.ViewModels
         public string? MotivoNoCierre { get; set; }
     }
 
-    /// <summary>Atención registrada por el especialista al leer el QR (W-RFN-11).</summary>
-    public class AtencionQrViewModel
-    {
-        [Required] public string Codigo { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "La fecha es obligatoria.")]
-        [DataType(DataType.Date)]
-        [Display(Name = "Fecha de atención")]
-        public DateTime Fecha { get; set; } = DateTime.Today;
-
-        [Required(ErrorMessage = "Describe la valoración.")]
-        [StringLength(1000, MinimumLength = 5, ErrorMessage = "Escribe entre {2} y {1} caracteres.")]
-        [DataType(DataType.MultilineText)]
-        [Display(Name = "Valoración")]
-        public string Valoracion { get; set; } = string.Empty;
-
-        [StringLength(1000)]
-        [DataType(DataType.MultilineText)]
-        [Display(Name = "Indicaciones para la familia (en lenguaje claro)")]
-        public string? Indicaciones { get; set; }
-
-        [Display(Name = "¿Se indicó corrección óptica (lentes)?")]
-        public bool CorreccionOptica { get; set; }
-    }
+    // La atención que registra el especialista ahora usa AtencionEspecialistaViewModel
+    // (EspecialistaViewModels.cs), desde su panel y sin código de pase.
 }

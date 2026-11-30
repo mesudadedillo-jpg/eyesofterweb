@@ -16,7 +16,7 @@
 
 | Pieza | Repositorio | Tecnología |
 |---|---|---|
-| Portal web | `eyesofterweb` | .NET 10, ASP.NET Core MVC, Identity, EF Core 10 + Npgsql, QuestPDF, ClosedXML, QRCoder, html5-qrcode |
+| Portal web | `eyesofterweb` | .NET 10, ASP.NET Core MVC, Identity, EF Core 10 + Npgsql, QuestPDF, ClosedXML, QRCoder |
 | Servidor de la app | `eyesofterandroid` | Kotlin 2.4, Ktor 3.6, JDBC + HikariCP, ZXing, Firebase HTTP v1, Resend |
 | App móvil | `eyesofterweb/EyesofterApp` | Kotlin Multiplatform, Compose Multiplatform 1.12, MapLibre 11, multiplatform-settings |
 | Base de datos | Railway | PostgreSQL |
