@@ -1,4 +1,4 @@
-> **Nota (al resolver el PR #16):** este avance se escribió cuando el plan era mover el portal a `portal/` y la app a `kmp/`. `main` ya usaba otra organización (`EyesofterWeb/` y `EyesofterApp/`), así que se conservó la de `main` y las rutas de abajo se actualizaron a ella. Lo que se integró del PR: la app web en `/app-web`, iOS (ubicación y push) y los flujos `app-web.yml` e `ios.yml`.
+> **Nota (al resolver el PR #16):** este avance se escribió cuando el plan era mover el portal a `portal/` y la app a `kmp/`. `main` ya usaba otra organización (`EyesofterWeb/` y `EyesofterApp/`), así que se conservó la de `main` y las rutas de abajo se actualizaron a ella. Lo que se integró del PR: la app web en `/app-web` y el flujo `app-web.yml`. **La parte de iOS (ubicación, push y el flujo `ios.yml`) se retiró del PR** porque su compilación en el Mac de GitHub fallaba; queda pendiente (ver Fase 3).
 
 # Fusión en monorepo — avance y pendientes
 
@@ -49,7 +49,7 @@ Después: servir la versión web de la app desde el portal y agregar iOS.
   y copie la salida a `wwwroot/app/`. Quitar `EyesofterApp/**` de `.dockerignore` lo necesario.
 - Revisar en el portal los tipos MIME (`.wasm` → `application/wasm`) y la política CSP para `/app`.
 
-## Fase 3 — iOS
+## Fase 3 — iOS (PENDIENTE: se retiró del PR #16; lo de abajo describe lo hecho en la rama original)
 
 - Revisar que el workflow `iOS` pase.
 - [x] Push en iPhone con FCM (el servidor no cambia): `PushIos` (iosMain) + `iOSApp.swift` (AppDelegate con Firebase),
