@@ -41,7 +41,7 @@
     </div>
     <div class="col-3 col-md-1">
         <label for="grado" class="form-label small mb-1">Grado</label>
-        <select id="grado" name="grado" class="form-select">
+        <select id="grado" name="grado" class="form-select" data-grados-segun="#nivel">
             <option value="">—</option>
             @for (var g = 1; g <= 6; g++) { <option value="@g" selected="@(f.Grado == g)">@g°</option> }
         </select>

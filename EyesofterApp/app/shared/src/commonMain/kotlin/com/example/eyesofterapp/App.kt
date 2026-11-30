@@ -2,6 +2,14 @@ package com.example.eyesofterapp
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.example.eyesofterapp.composeApp.screens.PantallaCarga
+import com.example.eyesofterapp.data.network.VersionPublicada
+import com.example.eyesofterapp.data.network.requiereActualizar
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -48,15 +56,38 @@ fun App(
         CompositionLocalProvider(LocalTelefono provides telefono) {
             val container = remember(locationProvider) { AppContainer(locationProvider) }
 
-            var nuevaVersion by remember { androidx.compose.runtime.mutableStateOf<com.example.eyesofterapp.data.network.VersionPublicada?>(null) }
+            // ---------------- Control de versiones (solo Android) ----------------
+            // Cada APK publicado (workflow "Publicar APK", en cada cambio de la app en main) sube
+            // version.json. Si su versionCode es mayor que el instalado, la app muestra
+            // ActualizarScreen y no deja entrar hasta actualizar. Se revisa:
+            //   1. Al abrir la app (con la pantalla de carga mientras tanto, máximo 4 s).
+            //   2. Cada vez que la app vuelve al frente (estaba en segundo plano).
+            //   3. Cada 30 minutos mientras está abierta.
+            // Antes solo se revisaba en el punto 1: quien dejaba la app abierta no se enteraba.
+            var nuevaVersion by remember { mutableStateOf<VersionPublicada?>(null) }
+            var revisandoVersion by remember { mutableStateOf(versionInstalada != null) }
             if (versionInstalada != null) {
-                androidx.compose.runtime.LaunchedEffect(versionInstalada) {
+                val scopeVersion = rememberCoroutineScope()
+                val revisar: suspend () -> Unit = {
                     val publicada = container.versionApi.ultima()
-                    if (com.example.eyesofterapp.data.network.requiereActualizar(versionInstalada, publicada)) nuevaVersion = publicada
+                    if (requiereActualizar(versionInstalada, publicada)) nuevaVersion = publicada
+                }
+                LaunchedEffect(versionInstalada) {
+                    withTimeoutOrNull(4_000) { revisar() }   // sin internet: se deja entrar
+                    revisandoVersion = false
+                    while (true) {
+                        delay(30 * 60_000L)
+                        revisar()
+                    }
+                }
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    if (!revisandoVersion) scopeVersion.launch { revisar() }
                 }
             }
             val pendiente = nuevaVersion
-            if (pendiente != null) {
+            if (revisandoVersion) {
+                PantallaCarga()
+            } else if (pendiente != null) {
                 com.example.eyesofterapp.composeApp.screens.ActualizarScreen(pendiente, versionInstaladaNombre.ifBlank { versionInstalada.toString() })
             } else {
 

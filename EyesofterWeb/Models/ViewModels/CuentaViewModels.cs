@@ -38,6 +38,13 @@ namespace EyesofterWeb.Models.ViewModels
         /// <summary>true = es uno de los códigos de respaldo (si perdiste el teléfono).</summary>
         public bool EsCodigoDeRespaldo { get; set; }
 
+        /// <summary>
+        /// true = "Confiar en este dispositivo por 30 días": en este navegador ya no se pide el
+        /// código (se registra en dispositivos_confianza, ver SignInManagerEyesofter).
+        /// </summary>
+        [Display(Name = "Confiar en este dispositivo por 30 días")]
+        public bool RecordarDispositivo { get; set; }
+
         public string? ReturnUrl { get; set; }
     }
 

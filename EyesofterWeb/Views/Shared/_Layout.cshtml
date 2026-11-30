@@ -29,6 +29,16 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="d-flex flex-column min-vh-100" data-inactividad="@(autenticado ? Opciones.Value.MinutosInactividad : 0)">
+    @* Pantalla de carga: se ve mientras la página termina de cargar y al ir a otra página.
+       La quita wwwroot/js/carga.js; si el JavaScript fallara, el CSS la oculta sola a los 6 s.
+       aria-hidden: es decorativa; el navegador ya anuncia la carga a los lectores de pantalla. *@
+    <div id="pantallaCarga" class="pantalla-carga" aria-hidden="true">
+        <div class="pantalla-carga-contenido">
+            <img src="~/img/logo-eyesofter.png" alt="" class="pantalla-carga-logo" width="180" height="88" />
+            <div class="pantalla-carga-barra"><span></span></div>
+            <p class="pantalla-carga-texto">Cargando…</p>
+        </div>
+    </div>
     <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
     <header>
         <nav class="navbar navbar-expand-xl navbar-dark bg-marca shadow-sm" aria-label="Menú principal">
@@ -159,6 +169,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/carga.js" asp-append-version="true"></script>
     @* Animaciones del portal (contadores, entrada al hacer scroll, carrusel). Archivo propio: cumple la CSP script-src 'self'. *@
     <script src="~/js/animaciones.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

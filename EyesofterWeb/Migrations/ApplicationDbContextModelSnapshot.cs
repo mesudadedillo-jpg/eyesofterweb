@@ -836,6 +836,63 @@ namespace EyesofterWeb.Migrations
                     b.ToTable("dispositivos", (string)null);
                 });
 
+            modelBuilder.Entity("EyesofterWeb.Models.DispositivoConfianza", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<DateTime>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("SelloSeguridad")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("sello_seguridad");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTime>("UltimoUsoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_uso_en");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispositivos_confianza");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispositivos_confianza_token_hash");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_dispositivos_confianza_usuario_id");
+
+                    b.ToTable("dispositivos_confianza", (string)null);
+                });
+
             modelBuilder.Entity("EyesofterWeb.Models.EntregaNotificacion", b =>
                 {
                     b.Property<long>("Id")
@@ -1930,6 +1987,18 @@ namespace EyesofterWeb.Migrations
                     b.Navigation("Clinica");
 
                     b.Navigation("Plantel");
+                });
+
+            modelBuilder.Entity("EyesofterWeb.Models.DispositivoConfianza", b =>
+                {
+                    b.HasOne("EyesofterWeb.Models.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispositivos_confianza_users_usuario_id");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("EyesofterWeb.Models.EntregaNotificacion", b =>

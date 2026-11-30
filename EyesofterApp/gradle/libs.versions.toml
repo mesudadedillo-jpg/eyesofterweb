@@ -29,6 +29,8 @@ googleServices = "4.5.0"
 # Lector de QR de Google (escanear el código del especialista). Abre su propia pantalla de
 # cámara: la app no pide el permiso CAMERA ni incluye la cámara en su código.
 playServicesCodeScanner = "16.1.0"
+# Trabajo en segundo plano: revisa la bandeja y muestra notificaciones si el APK no trae Firebase.
+work = "2.10.1"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -73,6 +75,7 @@ multiplatformSettingsNoArg = { module = "com.russhwolf:multiplatform-settings-no
 androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "androidxFragment" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "playServicesCodeScanner" }
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
 # Un motor HTTP por plataforma:
 ktor-clientOkhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }

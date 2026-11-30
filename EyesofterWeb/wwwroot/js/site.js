@@ -41,6 +41,49 @@ document.addEventListener('submit', function (e) {
     if (mensaje && !window.confirm(mensaje)) e.preventDefault();
 });
 
+// Grados según el nivel: <select|input data-grados-segun="#idDelNivel">.
+// Primaria va de 1° a 6°; secundaria solo de 1° a 3° (misma regla que GrupoEscolar.GradoMaximo).
+//  - En un <select>, se ocultan y desactivan las opciones 4, 5 y 6; si estaba elegida una, se limpia.
+//  - En un <input type="number">, se cambia el máximo y se corrige el valor si se pasaba.
+// El nivel se reconoce por el TEXTO de la opción ("Secundaria"), porque unos formularios mandan
+// el nombre y otros el número del enum.
+(function () {
+    function gradoMaximo(selectNivel) {
+        var opcion = selectNivel.options[selectNivel.selectedIndex];
+        return opcion && /secundaria/i.test(opcion.text) ? 3 : 6;
+    }
+
+    function aplicar(campo) {
+        var nivel = document.querySelector(campo.dataset.gradosSegun);
+        if (!nivel) return;
+        var max = gradoMaximo(nivel);
+        if (campo.tagName === 'SELECT') {
+            Array.prototype.forEach.call(campo.options, function (o) {
+                var n = parseInt(o.value, 10);
+                var fuera = !isNaN(n) && n > max;
+                o.hidden = fuera;
+                o.disabled = fuera;
+            });
+            var actual = parseInt(campo.value, 10);
+            if (!isNaN(actual) && actual > max) campo.value = '';
+        } else {
+            campo.max = max;
+            if (parseInt(campo.value, 10) > max) campo.value = max;
+        }
+    }
+
+    function todos() {
+        document.querySelectorAll('[data-grados-segun]').forEach(aplicar);
+    }
+
+    document.addEventListener('change', function (e) {
+        document.querySelectorAll('[data-grados-segun]').forEach(function (campo) {
+            if (e.target.matches && e.target.matches(campo.dataset.gradosSegun)) aplicar(campo);
+        });
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', todos); else todos();
+})();
+
 // Filtros que se aplican al cambiar la opción: <select data-auto-enviar>. (La CSP no permite onchange en línea.)
 document.addEventListener('change', function (e) {
     if (e.target.matches && e.target.matches('[data-auto-enviar]') && e.target.form) e.target.form.submit();

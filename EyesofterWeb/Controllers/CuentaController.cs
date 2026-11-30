@@ -1,6 +1,9 @@
+using EyesofterWeb.Data;
 using EyesofterWeb.Models;
 using EyesofterWeb.Models.ViewModels;
+using EyesofterWeb.Seguridad;
 using EyesofterWeb.Servicios;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -82,7 +85,9 @@ namespace EyesofterWeb.Controllers
 
             if (resultado.Succeeded)
             {
-                _auditoria.Registrar("LOGIN", "Usuario", usuario?.Id, modelo.Correo, usuario: usuario?.Email);
+                // Con 2 pasos activos, llegar aquí significa que el dispositivo es de confianza
+                // (SignInManagerEyesofter lo reconoció y no pidió el código). Se deja constancia.
+                _auditoria.Registrar(usuario?.TwoFactorEnabled == true ? "LOGIN_DISPOSITIVO_CONFIANZA" : "LOGIN", "Usuario", usuario?.Id, modelo.Correo, usuario: usuario?.Email);
                 await GuardarAuditoriaAsync();
                 if (!string.IsNullOrEmpty(modelo.ReturnUrl) && Url.IsLocalUrl(modelo.ReturnUrl)) return LocalRedirect(modelo.ReturnUrl);
                 return RedirectToAction("Index", "Home");
@@ -394,9 +399,15 @@ namespace EyesofterWeb.Controllers
                 : new string(modelo.Codigo.Where(char.IsDigit).ToArray());
             var resultado = modelo.EsCodigoDeRespaldo
                 ? await _signInManager.TwoFactorRecoveryCodeSignInAsync(codigo)
-                : await _signInManager.TwoFactorAuthenticatorSignInAsync(codigo, isPersistent: false, rememberClient: false);
+                // rememberClient: si marcó "Confiar en este dispositivo", Identity llama a
+                // SignInManagerEyesofter.RememberTwoFactorClientAsync (registro + cookie de 30 días).
+                : await _signInManager.TwoFactorAuthenticatorSignInAsync(codigo, isPersistent: false, rememberClient: modelo.RecordarDispositivo);
             if (resultado.Succeeded)
             {
+                // El inicio con código de respaldo no tiene "rememberClient": se registra aparte.
+                if (modelo.EsCodigoDeRespaldo && modelo.RecordarDispositivo) await _signInManager.RememberTwoFactorClientAsync(usuario);
+                if (modelo.RecordarDispositivo)
+                    _auditoria.Registrar("CONFIAR_DISPOSITIVO", "Usuario", usuario.Id, SignInManagerEyesofter.NombreDispositivo(Request.Headers.UserAgent.ToString()), usuario: usuario.Email);
                 _auditoria.Registrar(modelo.EsCodigoDeRespaldo ? "LOGIN_CODIGO_RESPALDO" : "LOGIN", "Usuario", usuario.Id, usuario.Email, usuario: usuario.Email);
                 await GuardarAuditoriaAsync();
                 if (modelo.EsCodigoDeRespaldo)
@@ -418,8 +429,60 @@ namespace EyesofterWeb.Controllers
         {
             var usuario = await _userManager.GetUserAsync(User);
             if (usuario is null) return Challenge();
-            if (await _userManager.GetTwoFactorEnabledAsync(usuario)) return View("DosPasosActiva", await _userManager.CountRecoveryCodesAsync(usuario));
+            if (await _userManager.GetTwoFactorEnabledAsync(usuario))
+            {
+                // Dispositivos de confianza vigentes, para verlos y quitarlos. El contexto se pide
+                // aquí (y no en el constructor) para no cambiar cómo las pruebas crean este controlador.
+                var db = HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var ahora = DateTime.UtcNow;
+                var dispositivos = await db.DispositivosConfianza.AsNoTracking()
+                    .Where(d => d.UsuarioId == usuario.Id && d.ExpiraEn > ahora)
+                    .OrderByDescending(d => d.UltimoUsoEn).ToListAsync();
+                ViewBag.Dispositivos = dispositivos;
+                ViewBag.EsteDispositivoId = _signInManager is SignInManagerEyesofter sm
+                    ? dispositivos.FirstOrDefault(sm.EsEsteDispositivo)?.Id : null;
+                return View("DosPasosActiva", await _userManager.CountRecoveryCodesAsync(usuario));
+            }
             return View(await ModeloDosPasosAsync(usuario));
+        }
+
+        /// <summary>Deja de confiar en un dispositivo: la próxima vez ahí se pedirá el código.</summary>
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarDispositivo(int id)
+        {
+            var usuario = await _userManager.GetUserAsync(User);
+            if (usuario is null) return Challenge();
+            var db = HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+            // Solo uno de SUS dispositivos (no se puede quitar el de otra cuenta adivinando el id).
+            var d = await db.DispositivosConfianza.FirstOrDefaultAsync(x => x.Id == id && x.UsuarioId == usuario.Id);
+            if (d is not null)
+            {
+                db.DispositivosConfianza.Remove(d);
+                _auditoria.Registrar("QUITAR_DISPOSITIVO", "Usuario", usuario.Id, d.Nombre, usuario: usuario.Email);
+                await db.SaveChangesAsync();
+                TempData["Exito"] = $"Ya no se confía en «{d.Nombre}». Ahí se pedirá el código la próxima vez.";
+            }
+            return RedirectToAction(nameof(DosPasos));
+        }
+
+        /// <summary>Deja de confiar en TODOS los dispositivos (por ejemplo, si perdiste un teléfono).</summary>
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarDispositivos()
+        {
+            var usuario = await _userManager.GetUserAsync(User);
+            if (usuario is null) return Challenge();
+            var db = HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+            var todos = await db.DispositivosConfianza.Where(x => x.UsuarioId == usuario.Id).ToListAsync();
+            db.DispositivosConfianza.RemoveRange(todos);
+            _auditoria.Registrar("QUITAR_DISPOSITIVOS", "Usuario", usuario.Id, $"{todos.Count} dispositivo(s)", usuario: usuario.Email);
+            await db.SaveChangesAsync();
+            Response.Cookies.Delete(SignInManagerEyesofter.Cookie);
+            TempData["Exito"] = "Listo: en todos tus dispositivos se volverá a pedir el código.";
+            return RedirectToAction(nameof(DosPasos));
         }
 
         [HttpPost]

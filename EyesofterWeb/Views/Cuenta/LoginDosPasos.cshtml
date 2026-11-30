@@ -18,6 +18,12 @@
                         <input asp-for="EsCodigoDeRespaldo" class="form-check-input" />
                         <label asp-for="EsCodigoDeRespaldo" class="form-check-label">Perdí mi teléfono: voy a usar un código de respaldo</label>
                     </div>
+                    @* Dispositivo de confianza: en este navegador no se volverá a pedir el código por 30 días. *@
+                    <div class="form-check mb-3">
+                        <input asp-for="RecordarDispositivo" class="form-check-input" />
+                        <label asp-for="RecordarDispositivo" class="form-check-label"></label>
+                        <div class="form-text">Márcalo solo en tu propio teléfono o computadora, no en uno compartido. Puedes quitarlo cuando quieras en <em>Verificación en dos pasos</em>.</div>
+                    </div>
                     <button type="submit" class="btn btn-marca w-100">Verificar</button>
                 </form>
                 <hr />

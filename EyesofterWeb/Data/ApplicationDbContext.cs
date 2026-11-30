@@ -51,6 +51,7 @@ namespace EyesofterWeb.Data
         public DbSet<EventoCaso> EventosCaso => Set<EventoCaso>();
         public DbSet<Pase> Pases => Set<Pase>();
         public DbSet<SolicitudResultados> SolicitudesResultados => Set<SolicitudResultados>();
+        public DbSet<DispositivoConfianza> DispositivosConfianza => Set<DispositivoConfianza>();
         public DbSet<Atencion> Atenciones => Set<Atencion>();
         public DbSet<Comprobante> Comprobantes => Set<Comprobante>();
         public DbSet<Cita> Citas => Set<Cita>();
@@ -215,6 +216,16 @@ namespace EyesofterWeb.Data
                 e.Property(p => p.Estado).HasConversion<string>().HasMaxLength(12);
                 e.HasOne(p => p.Caso).WithMany(c => c.Pases).HasForeignKey(p => p.CasoId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(p => p.Clinica).WithMany().HasForeignKey(p => p.ClinicaId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Dispositivos de confianza de la verificación en dos pasos (ver SignInManagerEyesofter).
+            builder.Entity<DispositivoConfianza>(e =>
+            {
+                e.ToTable("dispositivos_confianza");
+                e.HasIndex(d => d.TokenHash).IsUnique();
+                e.HasIndex(d => d.UsuarioId);
+                // Al borrar la cuenta se borran sus dispositivos.
+                e.HasOne(d => d.Usuario).WithMany().HasForeignKey(d => d.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // Código QR que genera el especialista y escanea el tutor (reemplaza al pase del tutor).

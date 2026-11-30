@@ -207,7 +207,9 @@ namespace EyesofterWeb.Data
             var usuarioTutor2 = await userManager.FindByEmailAsync(correoTutor2);
             if (usuarioTutor2 is null) return;   // si no se pudo crear, el error ya quedó en el log
 
-            // ---------- PRB0003 · Mateo · rojo · en seguimiento con pase y cita ----------
+            // ---------- PRB0003 · Mateo · rojo · en seguimiento con cita ----------
+            // Su destino es la clínica del especialista de prueba: aparece en su panel (casos y citas).
+            // Ya no se le crea un pase: ahora el especialista genera su QR y el tutor lo escanea.
             if (!await ExisteAlumnoAsync(db, escuela.Id, "PRB0003"))
             {
                 var (_, caso) = await CrearAlumnoConCasoAsync(db, escuela, campana, tutor2, "PRB0003", "Mateo", "Prueba Vargas",
@@ -215,13 +217,6 @@ namespace EyesofterWeb.Data
                     "Entrecierra los ojos al leer el pizarrón. Dato ficticio de prueba.", folio: 3, EstadoCaso.EnSeguimiento);
 
                 caso.ClinicaId = clinica.Id;
-                db.Pases.Add(new Pase
-                {
-                    CasoId = caso.Id,
-                    ClinicaId = clinica.Id,
-                    Codigo = Servicios.Expedientes.NuevoCodigoPase(),
-                    ExpiraEn = DateTime.UtcNow.AddDays(60)
-                });
                 db.Citas.Add(new Cita
                 {
                     CasoId = caso.Id,
