@@ -7,7 +7,7 @@ implementación en los tres repositorios:
 |---|---|---|
 | **WEB** | `eyesofterweb` | Portal web ASP.NET Core 10 (dueño de la base y de las cuentas) |
 | **API** | `eyesofterandroid` | Servidor Ktor de la app móvil y del escritorio, despachador de notificaciones |
-| **APP** | `eyesofterweb/kmp` | App móvil Kotlin Multiplatform (Android; iOS preparado) |
+| **APP** | `eyesofterweb/EyesofterApp` | App móvil Kotlin Multiplatform (Android; iOS preparado) |
 | **ESC** | `Eyesofter` | Sistema de escritorio JavaFX: examen de agudeza y color, y envío del resultado a la API |
 
 Estado: ✅ cumplido y probado · 🟡 cumplido, pero depende de una configuración o de otro sistema ·
@@ -44,7 +44,7 @@ cabeceras) más la integración WEB↔API sobre la misma base.
 | W-RFNN-03 | ✅ | Pase inválido, vencido, cancelado o usado: mensaje claro (`Expedientes.ValidarPaseAsync`) |
 | W-RFNN-04 | ✅ | Solo especialistas de una clínica asociada y activa, y solo para pases de SU clínica |
 | W-RI-01 | ✅ | Bootstrap responsivo; recorrido automatizado a 375, 820 y 1440 px en 23 pantallas: sin desplazamiento horizontal |
-| W-RI-02 | ✅ | Cámara del navegador (html5-qrcode) o captura manual del código |
+| W-RI-02 | ✅ | El especialista muestra un QR en el portal; el tutor lo escanea con la app (Google Code Scanner) o con la cámara del teléfono |
 | W-RI-03 | ✅ | Tablero y casos en PDF (QuestPDF) y Excel (ClosedXML) |
 | W-RI-04 | ✅ | PDF del pase con QR y del resumen |
 | W-RC-01 | ✅ | Indicadores en consultas agregadas; medido en local < 1 s con los datos demo |

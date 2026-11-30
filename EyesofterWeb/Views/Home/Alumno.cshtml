@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Cuida tu vista";
+
+    // Los 4 consejos de siempre, ahora como diapositivas de un carrusel.
+    // (icono de Bootstrap Icons, título, texto, nota opcional)
+    var consejos = new[]
+    {
+        ("bi-stopwatch", "Regla 20-20-20", "Cada 20 minutos de pantalla, mira algo que esté a 6 metros (20 pies) durante 20 segundos.", "En la app EYESOFTER tienes un temporizador que vibra para recordártelo."),
+        ("bi-eye", "Parpadea seguido", "Frente a la pantalla parpadeamos casi la mitad de veces. Por eso los ojos se sienten secos y cansados.", (string?)null),
+        ("bi-lightbulb", "Buena luz", "Lee y haz la tarea con luz suficiente, sin reflejos en la pantalla.", (string?)null),
+        ("bi-tree", "Juega al aire libre", "Pasar tiempo afuera, mirando lejos, ayuda a que tus ojos descansen.", (string?)null)
+    };
+}
+
+<h1 class="titulo-portada h2 mb-3">Cuida tu vista</h1>
+
+@* Mismo componente que la presentación del proyecto (.presentacion + data-presentacion):
+   animaciones.js le da autoplay, pausa y respeta el movimiento reducido. *@
+<section class="portada presentacion" aria-labelledby="tituloConsejos">
+    <partial name="_Decoracion" />
+    <h2 id="tituloConsejos" class="visually-hidden">Consejos para cuidar tu vista</h2>
+
+    <div id="carruselConsejos"
+         class="carousel slide carousel-fade"
+         data-bs-interval="8000"
+         data-bs-keyboard="true"
+         data-bs-touch="true"
+         data-presentacion
+         role="region"
+         aria-roledescription="carrusel"
+         aria-label="Consejos para cuidar tu vista">
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary presentacion-pausa"
+                data-presentacion-pausa
+                aria-label="Pausar los consejos">
+            <i class="bi bi-pause-fill" aria-hidden="true"></i>
+        </button>
+
+        <div class="carousel-indicators">
+            @for (var i = 0; i < consejos.Length; i++)
+            {
+                <button type="button"
+                        data-bs-target="#carruselConsejos"
+                        data-bs-slide-to="@i"
+                        class="@(i == 0 ? "active" : null)"
+                        aria-current="@(i == 0 ? "true" : null)"
+                        aria-label="Ir al consejo @(i + 1): @consejos[i].Item2"></button>
+            }
+        </div>
+
+        <div class="carousel-inner" aria-live="off">
+            @for (var i = 0; i < consejos.Length; i++)
+            {
+                var (icono, titulo, texto, nota) = consejos[i];
+                <div class="carousel-item@(i == 0 ? " active" : "")" role="group" aria-roledescription="diapositiva" aria-label="@(i + 1) de @consejos.Length: @titulo">
+                    <div class="diapositiva">
+                        <div class="diapositiva-texto">
+                            <span class="diapositiva-icono" aria-hidden="true"><i class="bi @icono"></i></span>
+                            <p class="diapositiva-paso mb-1">Consejo @(i + 1) de @consejos.Length</p>
+                            <h3 class="diapositiva-titulo">@titulo</h3>
+                            <p class="@(nota is null ? "mb-0" : "")">@texto</p>
+                            @if (nota is not null)
+                            {
+                                <p class="mb-0 small text-body-secondary">@nota</p>
+                            }
+                        </div>
+                        @* Ilustración: el icono grande dentro del círculo celeste *@
+                        <div class="ilustracion" aria-hidden="true">
+                            <i class="bi @icono ilustracion-icono"></i>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#carruselConsejos" data-bs-slide="prev" aria-label="Consejo anterior">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carruselConsejos" data-bs-slide="next" aria-label="Consejo siguiente">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+    </div>
+</section>

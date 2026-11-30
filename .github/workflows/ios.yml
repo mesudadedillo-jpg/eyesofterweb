@@ -1,4 +1,4 @@
-# Compila la app de iPhone (kmp/app/iosApp) para el simulador, sin firmar, en cada cambio.
+# Compila la app de iPhone (EyesofterApp/app/iosApp) para el simulador, sin firmar, en cada cambio.
 # Sirve para detectar errores del código iOS (iosMain) aunque nadie del equipo tenga Mac.
 # Publicar en TestFlight requiere la cuenta de Apple Developer (ver docs/MONOREPO_AVANCE.md).
 name: iOS
@@ -6,11 +6,11 @@ name: iOS
 on:
   push:
     paths:
-      - "kmp/**"
+      - "EyesofterApp/**"
       - ".github/workflows/ios.yml"
   pull_request:
     paths:
-      - "kmp/**"
+      - "EyesofterApp/**"
   workflow_dispatch: {}
 
 permissions:
@@ -33,23 +33,23 @@ jobs:
         run: |
           # Sin este secreto la app compila igual, pero sin push (iOSApp.swift lo detecta).
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
-            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > kmp/app/iosApp/iosApp/GoogleService-Info.plist
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > EyesofterApp/app/iosApp/iosApp/GoogleService-Info.plist
             echo "Push en iOS: activadas"
           else
             echo "::notice::Sin GOOGLE_SERVICE_INFO_PLIST: la app de iPhone no tendrá push."
           fi
       - name: Descargar paquetes de Swift (Firebase)
-        working-directory: kmp/app/iosApp
+        working-directory: EyesofterApp/app/iosApp
         run: xcodebuild -resolvePackageDependencies -project iosApp.xcodeproj
       - name: Compilar para el simulador de iPhone
-        working-directory: kmp/app/iosApp
+        working-directory: EyesofterApp/app/iosApp
         run: |
           chmod +x ../../gradlew
           xcodebuild -project iosApp.xcodeproj -target iosApp -configuration Debug \
             -sdk iphonesimulator -arch arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Comprobar que se generó la app
-        working-directory: kmp/app/iosApp
+        working-directory: EyesofterApp/app/iosApp
         run: |
           app=$(find build -name '*.app' -maxdepth 4 | head -n 1)
           if [ -z "$app" ]; then echo "::error::No se generó el .app"; exit 1; fi

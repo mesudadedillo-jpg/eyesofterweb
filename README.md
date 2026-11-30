@@ -1,14 +1,4 @@
-# EYESOFTER Suite — Portal web y app (monorepo)
-
-Este repositorio junta dos partes que antes vivían separadas:
-
-| Carpeta | Qué es | Se publica en |
-|---|---|---|
-| [`portal/`](portal/) | Portal web ASP.NET Core (este README) | Railway (`railway.json` en la raíz → `portal/Dockerfile`) |
-| [`kmp/`](kmp/README.md) | App Kotlin Multiplatform: Android, escritorio, web y (en preparación) iOS. Antes `eyesofterandroidfront` | GitHub Releases de este repo (`.github/workflows/publicar-apk.yml`) |
-
-El servidor de la app ([`eyesofterandroid`](https://github.com/mesudadedillo-jpg/eyesofterandroid), Ktor)
-sigue en su propio repositorio y en su propio servicio de Railway.
+# EYESOFTER Suite — Portal web
 
 Portal de gestión del programa de tamizaje visual de la Escuela Primaria-Secundaria METANOIA
 (Tulancingo, Hgo.), para Dirección, Enfermería, tutores y especialistas de clínicas asociadas.
@@ -16,6 +6,20 @@ Portal de gestión del programa de tamizaje visual de la Escuela Primaria-Secund
 **Es el dueño de la base de datos y de las cuentas**: el servidor de la app móvil
 ([`eyesofterandroid`](https://github.com/mesudadedillo-jpg/eyesofterandroid)) usa la misma base
 PostgreSQL y las mismas cuentas.
+
+## Monorepo: portal + app multiplataforma
+
+Este repositorio tiene los dos frentes de EYESOFTER Suite:
+
+| Carpeta | Qué es | Cómo se publica |
+|---|---|---|
+| `EyesofterWeb/` (+ `EyesofterWeb.Tests/`) | Portal web, ASP.NET Core 10 | Railway (`Dockerfile`, `railway.json`) |
+| `EyesofterApp/` | App Kotlin Multiplatform / Compose: **Android, escritorio (JVM), web (Wasm/JS) e iOS** | APK en *Releases* de este repo (`.github/workflows/publicar-apk.yml`) |
+
+La interfaz de la app está **una sola vez** en `EyesofterApp/app/shared` (Compose Multiplatform): un cambio
+ahí sale igual en Android, en la versión de escritorio y en la web de la app. Ver
+[`EyesofterApp/README.md`](EyesofterApp/README.md). Antes la app vivía en el repo `eyesofterandroidfront`
+(su historial se conservó aquí con `git subtree`).
 
 | Documento | Contenido |
 |---|---|
@@ -25,11 +29,12 @@ PostgreSQL y las mismas cuentas.
 | [`docs/RESPALDO.md`](docs/RESPALDO.md) | Respaldo diario y recuperación de la base (C-RC-13, C-RS-05) |
 | [`docs/TRAZABILIDAD.md`](docs/TRAZABILIDAD.md) | Los 119 requisitos y dónde se cumple cada uno |
 | `eyesofterandroid/docs/API.md` | API de la app y del escritorio (C-RS-02) |
+| [`EyesofterApp/README.md`](EyesofterApp/README.md) | App multiplataforma: ejecutar, probar y publicar el APK |
 
 ## Tecnologías
 
 .NET 10 · ASP.NET Core MVC · ASP.NET Core Identity (PBKDF2) · EF Core 10 + Npgsql (PostgreSQL) ·
-QuestPDF · ClosedXML · QRCoder · html5-qrcode · Bootstrap 5.3 (local, sin CDN)
+QuestPDF · ClosedXML · QRCoder · Bootstrap 5.3 (local, sin CDN)
 
 ## Ejecutar en tu computadora
 
@@ -40,7 +45,7 @@ createdb eyesofter
 ```
 
 ```bash
-cd portal/EyesofterWeb
+cd EyesofterWeb
 dotnet run
 ```
 
@@ -126,8 +131,7 @@ Si Google responde `redirect_uri_mismatch`, la URI del paso 2 no coincide exacta
 
 ## Desplegar en Railway
 
-El repositorio trae `railway.json` en la raíz, que construye `portal/Dockerfile` **desde la raíz del repo**
-(healthcheck en `/salud`). En Railway, el *Root Directory* del servicio debe quedar vacío (la raíz).
+El repositorio trae `Dockerfile` y `railway.json` (healthcheck en `/salud`).
 
 1. En el proyecto de Railway que ya tiene PostgreSQL: *+ New → GitHub Repo → eyesofterweb*.
 2. *Variables*:
@@ -146,7 +150,7 @@ El repositorio trae `railway.json` en la raíz, que construye `portal/Dockerfile
 | `RESEND_API_KEY` | Alternativa a Brevo con [Resend](https://resend.com) (3 000 al mes). Para enviar a cualquiera, el remitente debe ser de un dominio verificado en Resend; con `onboarding@resend.dev` solo llega al correo de tu cuenta de Resend. Si están las dos llaves, se usa Brevo |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_NUMERO` | (Opcional) Código por SMS al celular del tutor. Twilio cobra (≈ US$0.05 por SMS a México; la cuenta de prueba solo envía a números verificados). Sin ellas, a quien escribe su celular el código le llega al correo. Las mismas en el servidor de la app |
 | `SMS_PREFIJO_PAIS` | (Opcional) Lada para celulares de 10 dígitos. Por defecto `+52` |
-| `Eyesofter__UrlApk` | (Opcional) Dónde se descarga el instalador de Android. Por defecto, el último APK publicado en GitHub Releases de este repositorio (`eyesofterweb`) (página pública `/App`) |
+| `Eyesofter__UrlApk` | (Opcional) Dónde se descarga el instalador de Android. Por defecto, el último APK publicado en GitHub Releases de este repositorio (`eyesofterweb`, flujo *Publicar APK*) (página pública `/App`) |
 | `CUENTAS_PRUEBA_PASSWORD` | (Opcional) Crea y mantiene una cuenta de prueba por rol en una escuela ficticia aparte (ver abajo). Pon esta variable a mano en el panel; no la publiques |
 | `CUENTAS_PRUEBA_CORREO` | (Opcional) Correo base de las cuentas de prueba. Si no se define, se usa `ADMIN_CORREO` |
 
@@ -156,16 +160,33 @@ El repositorio trae `railway.json` en la raíz, que construye `portal/Dockerfile
 ### Cuentas de prueba (una por rol)
 
 Con `CUENTAS_PRUEBA_PASSWORD`, en cada arranque el portal asegura una **Escuela de prueba (datos ficticios)**
-con un tutor, dos alumnos, dos casos (rojo y amarillo), una óptica ficticia con convenio y un pase vigente,
+con tres tutores, ocho alumnos, casos en cada etapa del seguimiento, una óptica ficticia con convenio,
 y estas cuentas, todas con esa contraseña (con el correo base `micorreo@gmail.com`):
 
 | Rol | Cuenta |
 |---|---|
 | Dirección (solo la escuela de prueba) | `micorreo+direccion@gmail.com` |
 | Enfermería (solo la escuela de prueba) | `micorreo+enfermeria@gmail.com` |
-| Tutor | `micorreo+tutor@gmail.com` |
+| Tutor (Alumno y Alumna De Prueba) | `micorreo+tutor@gmail.com` |
+| Tutor 2 (Mateo, Valeria y Andrés Prueba Vargas) | `micorreo+tutor2@gmail.com` |
 | Alumno | `micorreo+alumno@gmail.com` |
 | Especialista de la óptica de prueba | `micorreo+especialista@gmail.com` |
+
+Los casos de la escuela de prueba (todo ficticio):
+
+| Folio | Alumno | Semáforo | Estado | Qué permite probar |
+|---|---|---|---|---|
+| PRB-AAAA-0001 | Alumno De Prueba | Rojo | En seguimiento | Pase con QR vigente para el especialista |
+| PRB-AAAA-0002 | Alumna De Prueba | Amarillo | Abierto | Elegir clínica desde la cuenta del tutor |
+| PRB-AAAA-0003 | Mateo Prueba Vargas | Rojo | En seguimiento | Pase vigente y una cita solicitada por confirmar |
+| PRB-AAAA-0004 | Valeria Prueba Vargas | Amarillo | En seguimiento | Receta (PDF ficticio) pendiente en *Comprobantes* |
+| PRB-AAAA-0005 | Camila Prueba Salas | Rojo | Abierto | Tutor sin cuenta: Enfermería debe avisarle |
+| PRB-AAAA-0006 | Diego Prueba Salas | Amarillo | Cerrado | Línea de tiempo completa, atención con el pase QR |
+
+Además, Sofía Prueba Salas y Andrés Prueba Vargas tienen tamizaje verde (cuentan en los indicadores, sin caso).
+El tutor 3 (Jorge Prueba Salas) no tiene cuenta ni correo, así que nunca se le envía nada.
+Cada alumno se crea solo si su matrícula no existe, así que una base que ya tenía la escuela de prueba recibe
+los nuevos al reiniciar.
 
 Gmail y Outlook entregan los correos con `+algo` al buzón original, así que la recuperación de contraseña
 llega a quien las configuró. Dirección de prueba también activa la verificación en dos pasos (para Enfermería y el resto es opcional).
@@ -201,6 +222,7 @@ dotnet test
 | `AccesoGoogleTests.cs` | Vincular por correo verificado, reconocer por el id de Google, correo no verificado, sin cuenta, cuenta desactivada, una sola cuenta de Google por cuenta, vincular otro correo con sesión, quitar Google, avisos por correo y bitácora |
 | `CorreoTests.cs`, `CorreoBrevoTests.cs` | Envío por Resend y por Brevo: URL, llave, remitente, destinatario, asunto y HTML; elección del proveedor; errores y sin red; sin configurar no envía |
 | `CuentaControllerTests.cs` | El botón de Google aparece solo si está configurado; aviso al cancelar; sin configurar regresa al login |
+| `CuentasPruebaTests.cs` | Escuela de prueba: una cuenta por rol y un segundo tutor, casos en cada etapa, receta PDF ficticia y que dos arranques no dupliquen nada |
 | `CabecerasSeguridadTests.cs` | La CSP permite el formulario hacia `accounts.google.com` y sigue sin scripts de terceros ni iframes |
 | `ArchivosEstaticosTests.cs` | Caché de archivos estáticos y que el HTML no se comprima |
 | `RecuperacionPasswordTests.cs`, `LoginViewModelTests.cs` | Correo o celular, código por correo/SMS y validación del formulario de login |

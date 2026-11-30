@@ -1,0 +1,248 @@
+@*
+    Presentación "¿Qué es EYESOFTER Suite?" en 5 diapositivas (carrusel de Bootstrap local).
+    Se usa en Home/Bienvenida (página pública) y en Home/Index (sección plegable).
+
+    Textos tomados de README.md, docs/MANUAL_USUARIO.md y docs/MANUAL_TECNICO.md
+    (sin cifras ni nombres inventados).
+
+    Opcional: ViewData["PresentacionNivel"] = 3 para que el título sea <h3>
+    (cuando la página ya tiene un <h2> encima, como en el dashboard).
+
+    Accesibilidad:
+      - La región se anuncia como "carrusel" y cada diapositiva como "diapositiva N de 5".
+      - Botones anterior/siguiente e indicadores con aria-label.
+      - Flechas del teclado (Bootstrap, data-bs-keyboard) y botón para pausar el autoplay.
+      - El autoplay lo arranca animaciones.js solo si el usuario NO pidió movimiento reducido,
+        y se detiene mientras el foco está dentro del carrusel.
+    No declara un modelo: así se puede incluir desde cualquier vista.
+*@
+@{
+    var nivel = ViewData["PresentacionNivel"] as int? ?? 2;
+    // Nivel de los títulos para el lector de pantalla (role="heading" + aria-level).
+    var nivelDiapositiva = nivel + 1;
+    const int total = 5;
+    var titulos = new[]
+    {
+        "El problema",
+        "Qué es EYESOFTER Suite",
+        "Cómo funciona",
+        "Quién lo usa",
+        "Beneficios e indicadores"
+    };
+}
+
+<section class="presentacion" aria-labelledby="tituloPresentacion">
+    @* Título con role="heading": su nivel cambia según la página (2 en Bienvenida, 3 en el dashboard).
+       No se arma la etiqueta con Html.Raw: Razor confunde "texto@Html" con un correo y lo imprime tal cual. *@
+    <div id="tituloPresentacion" role="heading" aria-level="@nivel" class="@(nivel == 3 ? "h5" : "titulo-portada h2") mb-3">¿Qué es EYESOFTER Suite?</div>
+
+    <div id="carruselProyecto"
+         class="carousel slide carousel-fade"
+         data-bs-interval="9000"
+         data-bs-keyboard="true"
+         data-bs-touch="true"
+         data-presentacion
+         role="region"
+         aria-roledescription="carrusel"
+         aria-label="¿Qué es EYESOFTER Suite? Presentación en @total pasos">
+
+        @* Pausa / reproducción del autoplay (WCAG 2.2.2). animaciones.js cambia el texto y el icono. *@
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary presentacion-pausa"
+                data-presentacion-pausa
+                aria-label="Pausar la presentación">
+            <i class="bi bi-pause-fill" aria-hidden="true"></i>
+        </button>
+
+        @* Indicadores: un botón por diapositiva *@
+        <div class="carousel-indicators">
+            @for (var i = 0; i < total; i++)
+            {
+                <button type="button"
+                        data-bs-target="#carruselProyecto"
+                        data-bs-slide-to="@i"
+                        class="@(i == 0 ? "active" : null)"
+                        aria-current="@(i == 0 ? "true" : null)"
+                        aria-label="Ir al paso @(i + 1): @titulos[i]"></button>
+            }
+        </div>
+
+        @* aria-live="off": con autoplay no se anuncia cada cambio; animaciones.js lo pasa
+           a "polite" cuando el usuario pausa, para que sí escuche cuando cambia con los botones. *@
+        <div class="carousel-inner" aria-live="off">
+
+            @* ---------- a) El problema ---------- *@
+            <div class="carousel-item active" role="group" aria-roledescription="diapositiva" aria-label="1 de @total: @titulos[0]">
+                <div class="diapositiva">
+                    <div class="diapositiva-texto">
+                        <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
+                        <p class="diapositiva-paso mb-1">Paso 1 de @total</p>
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">La salud visual escolar y la detección tardía</div>
+                        <p>
+                            Un tamizaje visual en la escuela detecta a los alumnos con indicios de problemas de la vista,
+                            pero detectar no basta: hace falta dar seguimiento a cada caso hasta que el alumno tiene
+                            su corrección (lentes o tratamiento).
+                        </p>
+                        <p class="mb-0 text-body-secondary">
+                            Sin ese seguimiento, el resultado se queda en papel y nadie sabe si la familia se enteró,
+                            si el alumno llegó a una clínica o si ya recibió atención.
+                        </p>
+                    </div>
+                    <div class="ilustracion" aria-hidden="true">
+                        @* Ilustración: ojo con un reloj (la atención que se retrasa) *@
+                        <svg viewBox="0 0 200 200" focusable="false">
+                            <path class="ilu-blanco" d="M24 100c22-34 48-50 76-50s54 16 76 50c-22 34-48 50-76 50s-54-16-76-50Z" />
+                            <path class="ilu-trazo" d="M24 100c22-34 48-50 76-50s54 16 76 50c-22 34-48 50-76 50s-54-16-76-50Z" />
+                            <circle class="ilu-marca" cx="100" cy="100" r="28" />
+                            <circle class="ilu-marino" cx="100" cy="100" r="13" />
+                            <g class="flotante">
+                                <circle class="ilu-marino" cx="154" cy="52" r="24" />
+                                <path d="M154 38V52L163 58" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            @* ---------- b) Qué es EYESOFTER Suite ---------- *@
+            <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="2 de @total: @titulos[1]">
+                <div class="diapositiva">
+                    <div class="diapositiva-texto">
+                        <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-window-stack"></i></span>
+                        <p class="diapositiva-paso mb-1">Paso 2 de @total</p>
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Portal web + app multiplataforma</div>
+                        <p>
+                            EYESOFTER Suite es el sistema de gestión del programa de tamizaje visual escolar:
+                            da seguimiento a los alumnos con indicios de problemas de la vista, desde el tamizaje
+                            hasta su corrección.
+                        </p>
+                        <ul class="mb-0">
+                            <li><strong>Portal web</strong> para Dirección, Enfermería, tutores y especialistas de clínicas asociadas.</li>
+                            <li><strong>App</strong> para Android, escritorio, web e iOS con la misma interfaz.</li>
+                            <li>Una sola base de datos y las mismas cuentas: un cambio se ve en la web y en la app al instante.</li>
+                        </ul>
+                    </div>
+                    <div class="ilustracion" aria-hidden="true">
+                        @* Ilustración: monitor y teléfono conectados *@
+                        <svg viewBox="0 0 200 200" focusable="false">
+                            <rect class="ilu-marino" x="22" y="48" width="112" height="76" rx="8" />
+                            <rect class="ilu-blanco" x="30" y="56" width="96" height="60" rx="4" />
+                            <rect class="ilu-celeste" x="38" y="64" width="40" height="8" rx="4" />
+                            <rect class="ilu-celeste" x="38" y="80" width="68" height="6" rx="3" />
+                            <rect class="ilu-celeste" x="38" y="92" width="56" height="6" rx="3" />
+                            <rect class="ilu-marino" x="66" y="124" width="24" height="14" />
+                            <rect class="ilu-marino" x="52" y="138" width="52" height="6" rx="3" />
+                            <g class="flotante">
+                                <rect class="ilu-marca" x="128" y="78" width="50" height="88" rx="10" />
+                                <rect class="ilu-blanco" x="134" y="88" width="38" height="62" rx="4" />
+                                <circle class="ilu-marca" cx="153" cy="112" r="10" />
+                            </g>
+                            <path class="ilu-trazo-claro" d="M134 64 Q150 50 160 72" stroke-dasharray="4 6" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            @* ---------- c) Cómo funciona ---------- *@
+            <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="3 de @total: @titulos[2]">
+                <div class="diapositiva">
+                    <div class="diapositiva-texto">
+                        <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+                        <p class="diapositiva-paso mb-1">Paso 3 de @total</p>
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Del tamizaje al cierre del caso</div>
+                        <p>
+                            El resultado del tamizaje llega del sistema de escritorio. Si es <strong>amarillo o rojo</strong>,
+                            se abre solo un caso (expediente) con su línea de tiempo.
+                        </p>
+                        <p class="mb-0 text-body-secondary">
+                            La familia recibe el aviso en la app o por correo; en una clínica asociada escanea el
+                            <strong>código QR del especialista</strong> para compartirle el resultado. La familia sube el
+                            comprobante, Enfermería lo revisa y el caso se cierra.
+                        </p>
+                    </div>
+                    <div class="ilustracion" aria-hidden="true">
+                        @* Ilustración: el flujo en pasos encadenados (el semáforo lleva color + texto) *@
+                        <ol class="flujo-pasos">
+                            <li style="--orden:0"><i class="bi bi-eye"></i>Tamizaje</li>
+                            <li style="--orden:1">
+                                <span class="punto-semaforo semaforo-verde"></span>
+                                <span class="punto-semaforo semaforo-amarillo"></span>
+                                <span class="punto-semaforo semaforo-rojo"></span>
+                                Semáforo
+                            </li>
+                            <li style="--orden:2"><i class="bi bi-bell"></i>Aviso al tutor</li>
+                            <li style="--orden:3"><i class="bi bi-qr-code"></i>QR del especialista</li>
+                            <li style="--orden:4"><i class="bi bi-hospital"></i>Clínica asociada</li>
+                            <li style="--orden:5"><i class="bi bi-file-earmark-check"></i>Comprobante y cierre</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            @* ---------- d) Quién lo usa ---------- *@
+            <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="4 de @total: @titulos[3]">
+                <div class="diapositiva">
+                    <div class="diapositiva-texto">
+                        <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
+                        <p class="diapositiva-paso mb-1">Paso 4 de @total</p>
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Un portal para cada persona</div>
+                        <ul class="mb-0">
+                            <li><strong>Dirección:</strong> cuentas de usuarios, indicadores, reportes y bitácora de auditoría.</li>
+                            <li><strong>Enfermería:</strong> casos, comprobantes, avisos y seguimiento de lectura.</li>
+                            <li><strong>Tutores:</strong> el resultado de su hijo en lenguaje claro, el directorio de clínicas y el escáner del QR del especialista.</li>
+                            <li><strong>Especialistas:</strong> generan un código QR para recibir el resultado, dan seguimiento a citas y casos y registran la atención.</li>
+                            <li><strong>Alumnos:</strong> consejos para cuidar su vista, como la regla 20-20-20.</li>
+                        </ul>
+                    </div>
+                    <div class="ilustracion" aria-hidden="true">
+                        <ul class="roles-lista">
+                            <li style="--orden:0"><i class="bi bi-building"></i>Dirección</li>
+                            <li style="--orden:1"><i class="bi bi-heart-pulse"></i>Enfermería</li>
+                            <li style="--orden:2"><i class="bi bi-person-hearts"></i>Tutores</li>
+                            <li style="--orden:3"><i class="bi bi-qr-code-scan"></i>Especialistas</li>
+                            <li style="--orden:4"><i class="bi bi-mortarboard"></i>Alumnos</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            @* ---------- e) Beneficios e indicadores ---------- *@
+            <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="5 de @total: @titulos[4]">
+                <div class="diapositiva">
+                    <div class="diapositiva-texto">
+                        <span class="diapositiva-icono" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+                        <p class="diapositiva-paso mb-1">Paso 5 de @total</p>
+                        <div class="diapositiva-titulo" role="heading" aria-level="@nivelDiapositiva">Beneficios e indicadores</div>
+                        <ul class="mb-0">
+                            <li>Tablero con alumnos evaluados, casos abiertos, tasa de casos resueltos y días promedio entre la detección y la atención.</li>
+                            <li>Comparativo entre ciclos escolares y campañas, con reportes en PDF y Excel.</li>
+                            <li>Varias escuelas en una instalación: cada una solo ve a sus alumnos.</li>
+                            <li>Datos protegidos: cifrado de campos, verificación en dos pasos para el personal y bitácora de auditoría.</li>
+                        </ul>
+                    </div>
+                    <div class="ilustracion" aria-hidden="true">
+                        @* Ilustración: gráfica de barras abstracta (sin cifras) *@
+                        <svg viewBox="0 0 200 200" focusable="false">
+                            <rect class="ilu-blanco" x="30" y="40" width="140" height="120" rx="12" />
+                            <rect class="ilu-celeste" x="50" y="110" width="18" height="34" rx="4" />
+                            <rect class="ilu-marca" x="78" y="90" width="18" height="54" rx="4" />
+                            <rect class="ilu-celeste" x="106" y="76" width="18" height="68" rx="4" />
+                            <rect class="ilu-marino" x="134" y="58" width="18" height="86" rx="4" />
+                            <path class="ilu-trazo" d="M48 96 L86 72 L114 62 L150 42" />
+                            <g class="flotante">
+                                <circle class="ilu-marca" cx="150" cy="42" r="8" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#carruselProyecto" data-bs-slide="prev" aria-label="Paso anterior">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carruselProyecto" data-bs-slide="next" aria-label="Paso siguiente">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+    </div>
+</section>

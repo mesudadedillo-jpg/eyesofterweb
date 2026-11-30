@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 y posteriores muestran SIEMPRE una pantalla de arranque del sistema (splash).
+    Aquí se le pone el fondo marino y el logotipo oficial, para que se vea igual que la
+    pantalla de carga de la app y el paso de una a otra no se note.
+-->
+<resources>
+    <style name="Theme.Eyesofter" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/eyes_marino</item>
+        <item name="android:windowSplashScreenBackground">@color/eyes_marino</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/eyes_marino</item>
+    </style>
+</resources>

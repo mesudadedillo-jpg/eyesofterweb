@@ -1,0 +1,44 @@
+@* Términos de uso (plantilla para revisión de la escuela), como tarjetas numeradas (.legal-bloque en site.css).
+   Actualización 30/11/2026: el pase médico del tutor se reemplazó por el código QR que genera el
+   especialista. Se reescribió "Clínicas asociadas" y se agregaron "Compartir el resultado con un
+   especialista" y "Si eres especialista". La fecha de actualización se muestra en _Legal.cshtml. *@
+<ol class="legal-bloques legal-numerada">
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-eye"></i></span>Para qué sirve</h2>
+        <p class="mb-0">EYESOFTER Suite apoya el seguimiento del programa de salud visual escolar. La información es preventiva y <strong>no sustituye</strong> la consulta con un especialista ni es un diagnóstico médico.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-person-lock"></i></span>Cuentas</h2>
+        <p class="mb-0">Las cuentas son personales. No compartas tu contraseña. La escuela puede desactivar una cuenta si se usa indebidamente.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-file-earmark-arrow-up"></i></span>Lo que subes</h2>
+        <p class="mb-0">Las recetas y comprobantes deben ser auténticos y corresponder al alumno. Enfermería puede rechazarlos si no son legibles.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-hospital"></i></span>Clínicas asociadas</h2>
+        <p class="mb-0">Solo los especialistas de clínicas <strong>asociadas y activas</strong> pueden generar el código QR, ver las citas que se solicitan en su clínica y dar seguimiento a los casos asociados a ella. Si una clínica deja de estar asociada, su especialista pierde ese acceso de inmediato.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-qr-code-scan"></i></span>Compartir el resultado con un especialista</h2>
+        <ul class="mb-0">
+            <li>En la consulta, el especialista te muestra un <strong>código QR</strong>. Al escanearlo con la app EYESOFTER (o con la cámara de tu teléfono) eliges a tu alumno y decides si compartes su resultado. <strong>Nada se comparte sin que lo aceptes.</strong></li>
+            <li>El código vence a los pocos minutos y sirve <strong>una sola vez</strong>. Escanea solo el código que te muestre el especialista en persona.</li>
+            <li>El especialista verá el nombre y grado del alumno, la fecha y el resultado del tamizaje (semáforo y agudeza visual), las observaciones de la escuela y el seguimiento del caso. No verá tus recetas ni comprobantes.</li>
+            <li>Desde ese momento el caso queda asociado a su clínica: podrá registrar la atención y notas de seguimiento, y tú recibirás un aviso cuando lo haga.</li>
+            <li>Si compartiste el resultado por error, avisa a Enfermería de la escuela para que lo revise.</li>
+        </ul>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-person-badge"></i></span>Si eres especialista</h2>
+        <p class="mb-0">Usa la información del alumno solo para atenderlo y darle seguimiento. No la copies ni la compartas fuera del programa. Lo que registres (valoración, indicaciones, citas y notas) queda en el expediente del alumno con tu nombre. Escribe las indicaciones para la familia en lenguaje claro.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-cloud-check"></i></span>Disponibilidad</h2>
+        <p class="mb-0">Durante el piloto el servicio puede tener interrupciones. Reporta cualquier falla en <a asp-controller="Soporte" asp-action="Reportar">Reportar una falla</a>.</p>
+    </li>
+    <li class="legal-bloque">
+        <h2 class="h5"><span class="icono-dato" aria-hidden="true"><i class="bi bi-shield-check"></i></span>Privacidad</h2>
+        <p class="mb-0">El tratamiento de datos se rige por el <a asp-controller="Privacidad" asp-action="Aviso">aviso de privacidad</a>.</p>
+    </li>
+</ol>

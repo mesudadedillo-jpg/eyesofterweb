@@ -1,0 +1,78 @@
+@*
+    Aviso de privacidad y términos de uso en UNA sola página con dos pestañas (C-RS-07).
+    Privacidad/Aviso y Privacidad/Terminos siguen existiendo (la app móvil abre esas direcciones):
+    las dos usan este partial y solo cambia qué pestaña empieza abierta (ViewData["Pestana"]).
+
+    Las pestañas son enlaces reales (href a cada dirección) con data-bs-toggle="tab":
+    con JavaScript cambian sin recargar; sin JavaScript, el enlace abre la otra dirección.
+*@
+@{
+    var pestana = ViewData["Pestana"] as string ?? "aviso";
+    var esAviso = pestana == "aviso";
+    var version = ViewBag.Version as string;
+}
+
+@* ---------- Encabezado tipo portada ---------- *@
+<section class="portada portada-compacta mb-4" aria-labelledby="tituloLegal">
+    <partial name="_Decoracion" />
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <p class="etiqueta-portada">EYESOFTER Suite · Tu información</p>
+            <h1 id="tituloLegal" class="titulo-portada mb-2">Privacidad y términos de uso</h1>
+            <p class="subtitulo-portada mb-0">Qué datos usamos, para qué, cómo los protegemos y las reglas para usar el portal y la app.</p>
+        </div>
+        <div class="col-lg-4">
+            @* Resumen "en pocas palabras": frases tomadas del propio aviso *@
+            <ul class="legal-resumen" aria-label="En pocas palabras">
+                <li><i class="bi bi-person-check" aria-hidden="true"></i>Usted solo ve la información de sus hijos.</li>
+                <li><i class="bi bi-lock" aria-hidden="true"></i>Los datos de salud se guardan cifrados.</li>
+                <li><i class="bi bi-ban" aria-hidden="true"></i>No vendemos ni compartimos datos con fines comerciales.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+@* ---------- Pestañas ---------- *@
+<ul class="nav nav-pills legal-pestanas mb-3" role="tablist" data-pestanas-url>
+    <li class="nav-item" role="presentation">
+        <a class="nav-link@(esAviso ? " active" : "")" id="pestanaAviso" asp-controller="Privacidad" asp-action="Aviso"
+           data-bs-toggle="tab" data-bs-target="#panelAviso" role="tab" aria-controls="panelAviso"
+           aria-selected="@(esAviso ? "true" : "false")" data-titulo="Aviso de privacidad">
+            <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Aviso de privacidad
+        </a>
+    </li>
+    <li class="nav-item" role="presentation">
+        <a class="nav-link@(esAviso ? "" : " active")" id="pestanaTerminos" asp-controller="Privacidad" asp-action="Terminos"
+           data-bs-toggle="tab" data-bs-target="#panelTerminos" role="tab" aria-controls="panelTerminos"
+           aria-selected="@(esAviso ? "false" : "true")" data-titulo="Términos de uso">
+            <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Términos de uso
+        </a>
+    </li>
+</ul>
+
+<div class="tab-content legal">
+    <div class="tab-pane fade@(esAviso ? " show active" : "")" id="panelAviso" role="tabpanel" aria-labelledby="pestanaAviso" tabindex="0">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="h4 mb-0">Aviso de privacidad integral</span>
+            @if (!string.IsNullOrEmpty(version))
+            {
+                <span class="badge text-bg-light">Versión @version</span>
+            }
+        </div>
+        <partial name="_TextoAviso" />
+    </div>
+    <div class="tab-pane fade@(esAviso ? "" : " show active")" id="panelTerminos" role="tabpanel" aria-labelledby="pestanaTerminos" tabindex="0">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="h4 mb-0">Términos de uso</span>
+            <span class="badge text-bg-light">Plantilla para revisión de la escuela</span>
+            <span class="badge text-bg-light">Actualizados el 30/11/2026</span>
+        </div>
+        <partial name="_TextoTerminos" />
+    </div>
+</div>
+
+@* ---------- Cierre: dónde saber más ---------- *@
+<div class="legal-cierre mt-4 no-imprimir">
+    <a class="btn btn-marca" asp-controller="Privacidad" asp-action="Seguridad"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Así protegemos tu información</a>
+    <a class="btn btn-outline-primary" asp-controller="Soporte" asp-action="Reportar"><i class="bi bi-chat-dots me-1" aria-hidden="true"></i>Tengo una duda</a>
+</div>

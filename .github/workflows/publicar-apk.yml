@@ -1,3 +1,4 @@
+# La app multiplataforma vive en EyesofterApp/ (monorepo con el portal).
 # Compila la app de Android firmada y la publica en GitHub Releases como "eyesofter.apk".
 # La página "Descarga la app" del portal (/App) y el botón del escritorio apuntan siempre al
 # último APK publicado aquí:
@@ -18,7 +19,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "kmp/**"
+      - "EyesofterApp/**"
       - ".github/workflows/publicar-apk.yml"
   workflow_dispatch:
     inputs:
@@ -42,10 +43,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # La app KMP vive en kmp/ dentro del monorepo.
     defaults:
       run:
-        working-directory: kmp
+        working-directory: EyesofterApp
     steps:
       - uses: actions/checkout@v4
 
@@ -58,9 +58,8 @@ jobs:
         run: |
           VERSION="${VERSION_MANUAL:-1.${GITHUB_RUN_NUMBER}}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          # versionCode siempre crece. Empieza en 1000: en el repo anterior (eyesofterandroidfront) iba en 100+,
-          # y el número de ejecución se reinicia al cambiar de repo; así nunca baja (los APK de desarrollo tienen 1 y no se bloquean).
-          echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_ENV"
+          # versionCode siempre crece y empieza en 100 (los APK de desarrollo tienen 1 y no se bloquean).
+          echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
           if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
             echo "::error::La versión debe verse como 1.1 o 1.1.2"; exit 1
           fi

@@ -3,7 +3,8 @@
 **/obj
 **/.vs
 **/*.user
-# Monorepo: la app KMP y sus compilaciones no entran a la imagen del portal (por ahora).
-kmp/**/build
-kmp/.gradle
-kmp/kotlin-js-store
+# La app multiplataforma (Kotlin) SÍ entra a la imagen: la etapa 0 del Dockerfile compila su
+# versión web y el portal la publica en /app-web. Lo que se genera al compilar no entra.
+EyesofterApp/**/build
+EyesofterApp/.gradle
+EyesofterApp/kotlin-js-store

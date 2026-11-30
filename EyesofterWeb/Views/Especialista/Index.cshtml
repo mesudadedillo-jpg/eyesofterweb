@@ -1,0 +1,179 @@
+@model PanelEspecialistaViewModel
+@*
+    Dashboard del especialista. Usa las mismas piezas visuales que el dashboard institucional
+    (portada, tarjetas .tarjeta-dato con contador animado, .revelar) para que el portal se vea
+    como un solo sistema. Arriba: acción principal (generar QR). Después: indicadores,
+    próximas citas, casos compartidos y casos pendientes de atención.
+*@
+@{
+    ViewData["Title"] = "Panel del especialista";
+    var c = Model.Clinica!;
+}
+
+<section class="portada mb-4" aria-labelledby="tituloPanel">
+    <partial name="_Decoracion" />
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <p class="etiqueta-portada">EYESOFTER Suite · Clínica asociada</p>
+            <h1 id="tituloPanel" class="titulo-portada mb-3">Panel del especialista</h1>
+            <p class="saludo-tablero">
+                Hola, @User.NombreVisible()
+                <span class="badge text-bg-light ms-1">Especialista</span>
+            </p>
+            <p class="text-body-secondary small mb-3"><i class="bi bi-hospital me-1" aria-hidden="true"></i>@c.Nombre · @c.Direccion</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Pases" asp-action="Index" class="btn btn-marca"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Generar código QR</a>
+                <a asp-action="Citas" class="btn btn-outline-primary"><i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Ver citas</a>
+                <a asp-action="Casos" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse me-1" aria-hidden="true"></i>Casos asociados</a>
+            </div>
+        </div>
+        <div class="col-lg-4 d-none d-md-flex justify-content-center">
+            <partial name="_LogoAnillos" />
+        </div>
+    </div>
+</section>
+
+@* ======================= INDICADORES ======================= *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 revelar" style="--orden:1">
+        <a class="card tarjeta-dato tarjeta-elevable h-100 text-decoration-none" asp-action="Casos">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="etiqueta-dato">Casos activos</div>
+                    <span class="icono-dato" aria-hidden="true"><i class="bi bi-folder2-open"></i></span>
+                </div>
+                <div class="numero text-marca"><span class="contador" data-valor="@Model.CasosActivos">@Model.CasosActivos</span></div>
+                <div class="small text-body-secondary mt-1">@Model.CasosSinAtencion sin atención registrada</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3 revelar" style="--orden:2">
+        <a class="card tarjeta-dato tarjeta-elevable h-100 text-decoration-none" asp-action="Citas" asp-route-estado="Solicitada">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="etiqueta-dato">Citas por confirmar</div>
+                    <span class="icono-dato" aria-hidden="true"><i class="bi bi-calendar-plus"></i></span>
+                </div>
+                <div class="numero"><span class="contador" data-valor="@Model.CitasPorConfirmar">@Model.CitasPorConfirmar</span></div>
+                <div class="small @(Model.CitasPorConfirmar > 0 ? "text-warning-emphasis" : "text-body-secondary") mt-1">@(Model.CitasPorConfirmar > 0 ? "Esperan tu respuesta" : "Todo al día")</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3 revelar" style="--orden:3">
+        <a class="card tarjeta-dato tarjeta-elevable h-100 text-decoration-none" asp-action="Citas" asp-route-estado="Confirmada">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="etiqueta-dato">Citas de hoy</div>
+                    <span class="icono-dato" aria-hidden="true"><i class="bi bi-calendar-day"></i></span>
+                </div>
+                <div class="numero"><span class="contador" data-valor="@Model.CitasHoy">@Model.CitasHoy</span></div>
+                <div class="small text-body-secondary mt-1">@DateTime.Today.ToString("dddd d 'de' MMMM", new System.Globalization.CultureInfo("es-MX"))</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3 revelar" style="--orden:4">
+        <div class="card tarjeta-dato tarjeta-elevable h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="etiqueta-dato">Atenciones del mes</div>
+                <span class="icono-dato" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></span>
+            </div>
+            <div class="numero"><span class="contador" data-valor="@Model.AtencionesDelMes">@Model.AtencionesDelMes</span></div>
+            <div class="small text-body-secondary mt-1">Registradas por tu clínica</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    @* ======================= PRÓXIMAS CITAS ======================= *@
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-body d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0"><i class="bi bi-calendar-week me-1" aria-hidden="true"></i>Próximas citas</h2>
+                <a asp-action="Citas" class="small">Ver todas</a>
+            </div>
+            @if (Model.ProximasCitas.Count == 0)
+            {
+                <div class="card-body text-body-secondary small">No hay citas próximas en tu clínica.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var ci in Model.ProximasCitas)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <a asp-action="Caso" asp-route-id="@ci.CasoId" class="fw-semibold">@ci.Caso?.Alumno?.NombreCompleto</a>
+                                <div class="small text-body-secondary">@ci.FechaPreferida.ToString("ddd dd/MM/yyyy", new System.Globalization.CultureInfo("es-MX"))@(ci.Horario is null ? "" : " · " + ci.Horario)</div>
+                            </div>
+                            <partial name="_EstadoCita" model="ci.Estado" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @* ======================= COMPARTIDOS RECIENTEMENTE ======================= *@
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-body d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0"><i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>Compartidos con el QR</h2>
+                <a asp-controller="Pases" asp-action="Index" class="small">Generar QR</a>
+            </div>
+            @if (Model.CompartidosRecientes.Count == 0)
+            {
+                <div class="card-body text-body-secondary small">Cuando un tutor escanee tu código QR, su alumno aparecerá aquí.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var s in Model.CompartidosRecientes)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <a asp-action="Caso" asp-route-id="@s.CasoId" class="fw-semibold">@s.Caso?.Alumno?.NombreCompleto</a>
+                                <div class="small text-body-secondary">Compartido el @s.CompartidaEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            @if (s.Caso is not null) { <partial name="_Semaforo" model="s.Caso.Semaforo" /> }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @* ======================= PENDIENTES DE ATENCIÓN ======================= *@
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-body d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Casos sin atención registrada</h2>
+                <a asp-action="Casos" class="small">Ver casos</a>
+            </div>
+            @if (Model.PendientesDeAtencion.Count == 0)
+            {
+                <div class="card-body text-body-secondary small">Todos tus casos activos tienen una atención registrada.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead><tr><th scope="col">Alumno</th><th scope="col" class="d-none d-md-table-cell">Grado</th><th scope="col">Resultado</th><th scope="col" class="d-none d-sm-table-cell">Tamizaje</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var caso in Model.PendientesDeAtencion)
+                            {
+                                <tr>
+                                    <td>@caso.Alumno?.NombreCompleto</td>
+                                    <td class="d-none d-md-table-cell small">@caso.Alumno?.GradoGrupo</td>
+                                    <td><partial name="_Semaforo" model="caso.Semaforo" /></td>
+                                    <td class="d-none d-sm-table-cell small">@caso.FechaDeteccion.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-end"><a asp-action="Caso" asp-route-id="@caso.Id" class="btn btn-sm btn-outline-primary">Abrir</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+<p class="small text-body-secondary mt-3">EYESOFTER registra resultados de tamizaje escolar; no emite diagnósticos médicos.</p>
