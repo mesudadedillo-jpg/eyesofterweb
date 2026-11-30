@@ -1749,6 +1749,79 @@ footer .btn-app:focus-visible {
     color: #fff !important;
 }
 
+/* ---------- Demás enlaces del pie: subrayado que crece, color y salto del icono ----------
+   En reposo conservan un subrayado claro (para que se reconozcan como enlaces). Al pasar
+   el cursor, una barra con el degradado de la marca crece de izquierda a derecha (scaleX),
+   el texto se pone azul rey, sube 2 px y el icono da un pequeño salto. */
+.pie-enlaces .link-secondary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: .2rem 0;
+    text-decoration: none;
+    transition:
+        color .2s ease,
+        transform .2s var(--curva-salida);
+}
+
+/* Subrayado claro de reposo */
+.pie-enlaces .link-secondary::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--marca-celeste);
+    pointer-events: none;
+}
+
+/* Barra de color que crece al pasar el cursor */
+.pie-enlaces .link-secondary::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--degradado-marca);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .3s var(--curva-salida);
+    pointer-events: none;
+}
+
+.pie-enlaces .link-secondary .bi {
+    display: inline-block;
+    transition: transform .25s var(--curva-salida);
+}
+
+.pie-enlaces .link-secondary:hover,
+.pie-enlaces .link-secondary:focus-visible {
+    color: var(--marca) !important;
+}
+
+.pie-enlaces .link-secondary:hover::after,
+.pie-enlaces .link-secondary:focus-visible::after {
+    transform: scaleX(1);
+}
+
+@media (hover: hover) {
+    .pie-enlaces .link-secondary:hover {
+        transform: translateY(-2px);
+    }
+
+    .pie-enlaces .link-secondary:hover .bi {
+        transform: translateY(-2px) scale(1.15);
+    }
+}
+
+/* Al hacer clic se "hunde" un poco, como los botones */
+.pie-enlaces .link-secondary:active {
+    transform: translateY(0) scale(.97);
+}
+
 /* ---------- Página de la app ---------- */
 .app-telefono {
     display: inline-flex;
@@ -2036,7 +2109,10 @@ footer .btn-app:focus-visible {
     .presentacion .carousel-control-prev:hover,
     .presentacion .carousel-control-next:hover,
     .legal-bloque:hover,
-    .legal-pestanas .nav-link:hover {
+    .legal-pestanas .nav-link:hover,
+    .pie-enlaces .link-secondary:hover,
+    .pie-enlaces .link-secondary:active,
+    .pie-enlaces .link-secondary:hover .bi {
         transform: none !important;
     }
 
