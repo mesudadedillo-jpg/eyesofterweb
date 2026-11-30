@@ -3,5 +3,8 @@
 **/obj
 **/.vs
 **/*.user
-# La app multiplataforma (Kotlin) no entra a la imagen del portal.
-EyesofterApp
+# La app multiplataforma (Kotlin) SÍ entra a la imagen: la etapa 0 del Dockerfile compila su
+# versión web y el portal la publica en /app-web. Lo que se genera al compilar no entra.
+EyesofterApp/**/build
+EyesofterApp/.gradle
+EyesofterApp/kotlin-js-store

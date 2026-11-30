@@ -5,3 +5,9 @@ obj/
 *.suo
 appsettings.*.local.json
 lighthouse-reportes/
+
+# Versión web de la app: se genera desde EyesofterApp/ al construir la imagen (Dockerfile).
+EyesofterWeb/wwwroot/app-web/
+
+# Configuración de Firebase para iPhone: va como secreto (GOOGLE_SERVICE_INFO_PLIST), no en el repo.
+EyesofterApp/app/iosApp/iosApp/GoogleService-Info.plist
