@@ -21,7 +21,7 @@
             <p class="etiqueta-portada">EYESOFTER Suite · Panel de seguimiento</p>
             <h1 id="tituloTablero" class="titulo-portada mb-3">Dashboard institucional</h1>
             <p class="saludo-tablero">
-                Hola, @User.Identity?.Name
+                Hola, @User.NombreVisible()
                 <span class="badge text-bg-light ms-1">@rolActual</span>
             </p>
             @if (ViewBag.Escuelas is string escuelas) { <p class="text-body-secondary small mb-1"><i class="bi bi-building me-1" aria-hidden="true"></i>@escuelas</p> }
