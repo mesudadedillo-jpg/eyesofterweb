@@ -359,16 +359,10 @@ footer.bg-body-tertiary::after {
     color: var(--marca-marino);
 }
 
-/* Tarjetas de dato: borde izquierdo azul rey */
-.tarjeta-dato {
-    border: 0;
-    border-left: 4px solid var(--marca);
-}
-
+/* Tarjetas de dato: mismo borde fino que las demás; el acento lo da el icono en círculo (.icono-dato) */
 .card.tarjeta-dato,
 .card.shadow-sm.tarjeta-dato {
     border: 1px solid var(--eyes-borde) !important;
-    border-left: 4px solid var(--marca) !important;
 }
 
 .tarjeta-dato .numero {
