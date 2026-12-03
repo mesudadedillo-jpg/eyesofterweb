@@ -31,7 +31,7 @@
         <!-- Iris (radio 6.5) -->
         <path
             android:pathData="M25.5,16a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0z"
-            android:strokeColor="#9FC0F2"
+            android:strokeColor="#7EA9E0"
             android:strokeWidth="2" />
         <!-- Pupila (radio 2.4) -->
         <path

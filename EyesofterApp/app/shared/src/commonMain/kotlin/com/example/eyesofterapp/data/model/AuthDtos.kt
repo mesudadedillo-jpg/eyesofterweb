@@ -14,6 +14,14 @@ data class LoginRequestDto(
     val codigo: String? = null,
 )
 
+/** POST /api/login/google: el "ID token" que Google le dio al teléfono. */
+@Serializable
+data class LoginGoogleRequestDto(
+    val idToken: String,
+    /** Código de 6 dígitos si la cuenta tiene verificación en dos pasos. */
+    val codigo: String? = null,
+)
+
 /** "username" es el correo de la cuenta del portal (docs/API.md §3). */
 @Serializable
 data class UserDto(

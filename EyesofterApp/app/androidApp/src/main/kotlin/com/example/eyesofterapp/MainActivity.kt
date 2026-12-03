@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
                 onRutaAtendida = { rutaPush.value = null },
                 versionInstalada = versionInstalada(),
                 versionInstaladaNombre = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
+                // Sin el ID de cliente de Google (BuildConfig vacío) no aparece el botón.
+                inicioGoogle = BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotBlank() }?.let { InicioGoogleAndroid(this, it) },
             )
         }
     }

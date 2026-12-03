@@ -2,12 +2,14 @@ package com.example.eyesofterapp.data.network
 
 import com.example.eyesofterapp.data.model.ErrorDto
 import com.example.eyesofterapp.data.model.LoginRequestDto
+import com.example.eyesofterapp.data.model.LoginGoogleRequestDto
 import com.example.eyesofterapp.data.model.LoginResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -17,15 +19,26 @@ import kotlin.time.TimeSource
 
 class AuthApi(private val client: HttpClient) {
 
-    suspend fun login(request: LoginRequestDto, timeoutMs: Long = 3000L): ResultadoRed<LoginResponseDto> {
+    suspend fun login(request: LoginRequestDto, timeoutMs: Long = 3000L): ResultadoRed<LoginResponseDto> =
+        autenticar("/api/login", timeoutMs) { setBody(request) }
+
+    /**
+     * POST /api/login/google con el ID token que dio Google. Mismas respuestas que /api/login,
+     * más las claves GOOGLE_* (por ejemplo GOOGLE_SIN_CUENTA), cuyo mensaje se muestra tal cual.
+     */
+    suspend fun loginGoogle(request: LoginGoogleRequestDto, timeoutMs: Long = 8000L): ResultadoRed<LoginResponseDto> =
+        autenticar("/api/login/google", timeoutMs) { setBody(request) }
+
+    /** Lo común de los dos inicios de sesión: envío, tiempo límite y traducción de errores. */
+    private suspend fun autenticar(ruta: String, timeoutMs: Long, cuerpo: HttpRequestBuilder.() -> Unit): ResultadoRed<LoginResponseDto> {
         val baseUrl = BASE_URL
         val timeMark = TimeSource.Monotonic.markNow()
-        println("[Logcat/Client] Iniciando intento de login hacia $baseUrl (timeout: ${timeoutMs}ms)...")
+        println("[Logcat/Client] Iniciando intento de login ($ruta) hacia $baseUrl (timeout: ${timeoutMs}ms)...")
 
         return try {
-            val response = client.post("/api/login") {
+            val response = client.post(ruta) {
                 contentType(ContentType.Application.Json)
-                setBody(request)
+                cuerpo()
                 timeout {
                     requestTimeoutMillis = timeoutMs
                     connectTimeoutMillis = timeoutMs
@@ -42,7 +55,8 @@ class AuthApi(private val client: HttpClient) {
                 response.status == HttpStatusCode.Unauthorized -> {
                     // 401 también puede ser "falta el código de dos pasos": el servidor lo dice en "codigo".
                     val error = try { response.body<ErrorDto>() } catch (_: Exception) { ErrorDto() }
-                    if (error.codigo == "REQUIERE_2FA" || error.codigo == "CODIGO_2FA_INVALIDO")
+                    // También GOOGLE_TOKEN_INVALIDO: ahí no aplica "correo o contraseña incorrectos".
+                    if (error.codigo == "REQUIERE_2FA" || error.codigo == "CODIGO_2FA_INVALIDO" || error.codigo?.startsWith("GOOGLE_") == true)
                         ResultadoRed.ErrorCliente(401, error.error, error.codigo)
                     else ResultadoRed.ErrorCliente(401, "Correo o contraseña incorrectos")
                 }

@@ -11,4 +11,7 @@ class LoginUseCase(private val repository: AuthRepository) {
         }
         return repository.loginConTimeout(username.trim(), password, timeoutMs, codigo)
     }
+
+    /** Con la cuenta de Google del teléfono. */
+    suspend fun conGoogle(idToken: String, codigo: String? = null): Result<Session> = repository.loginGoogle(idToken, codigo)
 }

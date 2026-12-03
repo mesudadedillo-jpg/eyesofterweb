@@ -37,6 +37,9 @@ dependencies {
     implementation(libs.androidx.fragment)
     implementation(libs.play.services.code.scanner)   // escanear el QR del especialista
     implementation(libs.androidx.work.runtime)        // notificaciones de respaldo sin Firebase
+    implementation(libs.androidx.credentials)         // "Iniciar sesión con Google"
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     debugImplementation(libs.compose.uiTooling)
 }
 
@@ -54,6 +57,11 @@ android {
         // Android solo instala una actualización si versionCode es mayor que el instalado.
         versionCode = System.getenv("EYESOFTER_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("EYESOFTER_VERSION_NAME") ?: "1.0"
+        // ID del cliente OAuth WEB de Google (el mismo GOOGLE_CLIENT_ID del portal). Android lo usa
+        // como "serverClientId" para que el ID token sea para nuestro servidor. Se toma de la
+        // variable de entorno o de gradle.properties (GOOGLE_WEB_CLIENT_ID). Vacío = sin botón de Google.
+        val idGoogle = System.getenv("GOOGLE_WEB_CLIENT_ID") ?: (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${idGoogle.trim()}\"")
     }
     // Firma de la versión que se publica. La llave NUNCA está en el repositorio: el flujo de
     // GitHub la toma de los secretos del repositorio (ver README, "Publicar el APK").
@@ -95,5 +103,6 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.GOOGLE_WEB_CLIENT_ID
     }
 }

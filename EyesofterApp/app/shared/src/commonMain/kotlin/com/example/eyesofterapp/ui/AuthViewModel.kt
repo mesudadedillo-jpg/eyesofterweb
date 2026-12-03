@@ -44,8 +44,46 @@ class AuthViewModel(
         }
     }
 
+    /**
+     * ID token de Google que espera el código de dos pasos. Así, después de escribir el código,
+     * no hay que volver a elegir la cuenta de Google.
+     */
+    private var idTokenPendiente: String? = null
+
+    /**
+     * "Iniciar sesión con Google": [idToken] ya lo dio Google en el teléfono. El servidor revisa
+     * que sea auténtico y busca la cuenta de EYESOFTER con ese correo (no crea cuentas nuevas).
+     */
+    fun loginGoogle(idToken: String, codigo: String? = null) {
+        if (_state.value.isLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            val r = loginUseCase.conGoogle(idToken, codigo)
+            r.getOrNull()?.let { idTokenPendiente = null; exito(it); return@launch }
+            val mensaje = when (val e = r.exceptionOrNull()) {
+                is RequiereCodigoException -> {
+                    idTokenPendiente = idToken
+                    _state.update { it.copy(pideCodigo = true) }
+                    if (e.invalido || codigo != null) e.message else null
+                }
+                is RechazoDelServidorException -> e.message
+                else -> "No se pudo iniciar sesión con Google. Revisa tu conexión e inténtalo de nuevo."
+            }
+            _state.update { it.copy(isLoading = false, error = mensaje) }
+        }
+    }
+
+    /** Google no dio la cuenta (se canceló o el teléfono no tiene servicios de Google). */
+    fun errorGoogle(mensaje: String?) {
+        _state.update { it.copy(isLoading = false, error = mensaje) }
+    }
+
     fun login(username: String, password: String, codigo: String? = null) {
         if (_state.value.isLoading) return
+        // Se entró con Google y solo faltaba el código de dos pasos.
+        val pendiente = idTokenPendiente
+        if (pendiente != null && codigo != null) { loginGoogle(pendiente, codigo); return }
+        idTokenPendiente = null
 
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }

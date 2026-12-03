@@ -6,6 +6,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -24,35 +25,48 @@ import org.jetbrains.compose.resources.Font
 // TEMA DE EYESOFTER (app)
 //
 // - COLORES y TIPOGRAFÍA: los mismos de EYESOFTER Web
-//   (Content/eyesofter.css: --eyes-marino, --eyes-azul, --eyes-celeste… y Montserrat).
-// - ESTILO (formas, bordes, jerarquía): "cuaderno de papel": fondo claro,
-//   tarjetas blancas con borde de 1 dp y esquinas de 12 dp, SIN sombras ni
-//   degradados, un solo botón relleno por pantalla y etiquetas en píldora.
+//   (EyesofterWeb/wwwroot/css/site.css, sección 2: --marca-marino, --marca, --marca-viva…
+//   y Montserrat en todo el texto). El sistema de escritorio usa la misma tabla
+//   (Eyesofter/src/main/resources/css/estilos.css).
+// - ESTILO (formas, bordes, jerarquía): fondo blanco, tarjetas blancas con borde azul
+//   muy suave, esquinas de 16 dp y sombra azul suave; botones de 10 dp; un solo botón
+//   relleno por pantalla (con el degradado azul rey → azul vivo) y etiquetas en píldora.
 //
-// Si hay que cambiar un color, se cambia SOLO aquí.
+// Si hay que cambiar un color, se cambia SOLO aquí (y en la web y el escritorio).
 // ===========================================================================
 
-/** Paleta de EYESOFTER Web, con los mismos nombres que en eyesofter.css. */
+/**
+ * Paleta de EYESOFTER Web. Los nombres de aquí se conservan (Marino, Azul, Celeste…)
+ * para no tocar cada pantalla; el comentario dice a qué variable de site.css equivale.
+ */
 object EyesColors {
-    val Marino = Color(0xFF0A1A3F)      // --eyes-marino: títulos y texto principal
-    val Marino700 = Color(0xFF102A63)   // --eyes-marino-700
-    val Azul = Color(0xFF0B47A8)        // --eyes-azul: el ÚNICO color de botón relleno
+    val Marino = Color(0xFF0F2054)      // --marca-marino: títulos y texto principal
+    val Marino700 = Color(0xFF023A85)   // --marca-media: hover y degradados
+    val Azul = Color(0xFF004AAD)        // --marca (azul rey): el ÚNICO color de botón relleno
+    val AzulVivo = Color(0xFF1565D8)    // --marca-viva: final del degradado del botón principal
     val Azul500 = Color(0xFF2F6FD6)     // --eyes-azul-500
-    val Celeste = Color(0xFF9FC0F2)     // --eyes-celeste: acentos y anillos
-    val Celeste200 = Color(0xFFC9DCF8)  // --eyes-celeste-200
-    val Celeste100 = Color(0xFFE3EDFC)  // --eyes-celeste-100: fondo de botón "fantasma"
-    val Celeste050 = Color(0xFFF3F7FE)  // --eyes-celeste-050
+    val Celeste = Color(0xFF7EA9E0)     // --marca-celeste: acentos y anillos (solo decorativo)
+    val Celeste200 = Color(0xFFC2DCFD)  // --marca-clara-2
+    val Celeste100 = Color(0xFFE3EDFC)  // --marca-clara: fondo de botón "fantasma"
+    val Celeste050 = Color(0xFFF2F7FF)  // --eyes-celeste-050
     val Gris = Color(0xFF8FA3C4)        // --eyes-gris
-    val Fondo = Color(0xFFF6F8FC)       // --eyes-fondo: el "papel" de todas las pantallas
+    val Fondo = Color(0xFFFFFFFF)       // --eyes-fondo: la web usa fondo blanco
     val Blanco = Color(0xFFFFFFFF)      // superficie de las tarjetas
 
-    // Semáforo de la web (U-02: siempre se acompaña de texto, nunca solo color)
-    val VerdeBg = Color(0xFF1D7A3A)
+    // Semáforo: los MISMOS colores que .semaforo-* de la web y el escritorio
+    // (U-02: siempre se acompaña de icono y texto, nunca solo color).
+    val VerdeBg = Color(0xFF1F7A3A)
     val VerdeFg = Color(0xFFFFFFFF)
-    val AmarilloBg = Color(0xFFF5C542)
-    val AmarilloFg = Color(0xFF3B2C00)
-    val RojoBg = Color(0xFFB3261E)
+    val AmarilloBg = Color(0xFFF2C94C)
+    val AmarilloFg = Color(0xFF3D3000)
+    val RojoBg = Color(0xFFB42318)
     val RojoFg = Color(0xFFFFFFFF)
+
+    /** Degradado del botón principal, como --degradado-marca (135°: de arriba-izquierda a abajo-derecha). */
+    val DegradadoMarca = Brush.linearGradient(listOf(Azul, AzulVivo))
+
+    /** Color de la sombra de las tarjetas: azul rey, como --sombra-suave de la web. */
+    val Sombra = Azul.copy(alpha = 0.18f)
 
     // Jerarquía del texto: el MISMO marino con distinta opacidad,
     // en vez de inventar grises nuevos.
@@ -60,15 +74,15 @@ object EyesColors {
     val TextoSecundario = Marino.copy(alpha = 0.70f)
     val TextoTenue = Marino.copy(alpha = 0.55f)
 
-    /** Borde fino de las tarjetas (marino al 10 %), en lugar de sombras. */
-    val Borde = Marino.copy(alpha = 0.10f)
+    /** Borde fino de las tarjetas: azul rey al 12 %, como --eyes-borde de la web. */
+    val Borde = Azul.copy(alpha = 0.12f)
 }
 
-/** Esquinas compartidas. */
+/** Esquinas compartidas (--radio-sm 10, --radio 16 de la web). */
 object EyesShapes {
-    val Tarjeta = RoundedCornerShape(12.dp)
-    val Boton = RoundedCornerShape(8.dp)
-    val Pequena = RoundedCornerShape(4.dp)
+    val Tarjeta = RoundedCornerShape(16.dp)
+    val Boton = RoundedCornerShape(10.dp)
+    val Pequena = RoundedCornerShape(6.dp)
     val Pildora = RoundedCornerShape(percent = 50)
 }
 
@@ -123,13 +137,13 @@ private fun montserrat() = FontFamily(
  * Escala de texto.
  *  - Títulos: Montserrat, con letras un poco más juntas (espaciado negativo)
  *    en los tamaños grandes para que se vean firmes y compactos.
- *  - Texto de lectura: la letra del sistema, igual que el cuerpo de la web
- *    (Bootstrap usa la del sistema). Sin espaciado extra.
+ *  - Texto de lectura: también Montserrat, como el cuerpo de la web
+ *    (--bs-body-font-family: Montserrat). Sin espaciado extra.
  */
 @Composable
 private fun eyesTypography(): Typography {
     val titulos = montserrat()
-    val cuerpo = FontFamily.Default
+    val cuerpo = titulos
     return Typography(
         displaySmall = TextStyle(fontFamily = titulos, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.03).em),
         headlineLarge = TextStyle(fontFamily = titulos, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-0.03).em),
@@ -148,7 +162,7 @@ private fun eyesTypography(): Typography {
     )
 }
 
-/** Esquinas de Material 3: 8 dp en botones y campos, 12 dp en tarjetas. */
+/** Esquinas de Material 3: 10 dp en botones y campos, 16 dp en tarjetas. */
 private val EyeSofterShapes = Shapes(
     extraSmall = EyesShapes.Pequena,
     small = EyesShapes.Boton,

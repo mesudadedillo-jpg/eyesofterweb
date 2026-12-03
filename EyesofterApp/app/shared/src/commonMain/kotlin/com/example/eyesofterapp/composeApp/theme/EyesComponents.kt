@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -70,8 +71,9 @@ import kotlin.math.sin
 // COMPONENTES DE EYESOFTER
 // Piezas pequeñas que usan todas las pantallas, para que el estilo sea el
 // mismo en todas partes. Cada una sigue una regla del estilo:
-//   - Tarjeta blanca + borde de 1 dp + esquinas de 12 dp, sin sombra.
-//   - Un solo botón RELLENO (azul) por pantalla; los demás son "fantasma"
+//   - Tarjeta blanca + borde azul suave de 1 dp + esquinas de 16 dp + sombra azul suave
+//     (igual que las tarjetas del portal web y del escritorio).
+//   - Un solo botón RELLENO (degradado azul) por pantalla; los demás son "fantasma"
 //     (fondo celeste claro) o de solo texto.
 //   - Etiquetas de estado en forma de píldora, con un punto + texto
 //     (U-02: el estado nunca se comunica solo con el color).
@@ -218,7 +220,10 @@ fun EyesBarraSuperior(accion: String, onAccion: () -> Unit) {
 // Tarjetas
 // ---------------------------------------------------------------------------
 
-/** Tarjeta blanca estándar: borde de 1 dp, esquinas de 12 dp, sin sombra. */
+/**
+ * Tarjeta blanca estándar, como .card de la web: borde azul muy suave de 1 dp,
+ * esquinas de 16 dp y sombra azul suave (--sombra-suave).
+ */
 @Composable
 fun EyesTarjeta(
     modifier: Modifier = Modifier,
@@ -231,6 +236,8 @@ fun EyesTarjeta(
         modifier = modifier
             // Si se puede tocar, se encoge un poco al presionarla (respuesta al toque).
             .then(if (onClick != null) Modifier.presionable(interaccion, 0.98f) else Modifier)
+            // La sombra va ANTES de clip: si fuera después, el recorte la borraría.
+            .shadow(6.dp, EyesShapes.Tarjeta, clip = false, ambientColor = EyesColors.Sombra, spotColor = EyesColors.Sombra)
             .clip(EyesShapes.Tarjeta)
             .background(EyesColors.Blanco)
             .border(1.dp, EyesColors.Borde, EyesShapes.Tarjeta)
@@ -323,7 +330,12 @@ fun EyesEtiqueta(texto: String, color: Color = EyesColors.Azul) {
 // Botones
 // ---------------------------------------------------------------------------
 
-/** Botón PRINCIPAL (relleno azul). Úsalo una sola vez por pantalla. */
+/**
+ * Botón PRINCIPAL: degradado azul rey → azul vivo, como .btn-primary de la web.
+ * Úsalo una sola vez por pantalla.
+ * Button de Material solo acepta un color sólido, así que el botón se deja transparente
+ * y el degradado se pinta detrás con background(brush). Deshabilitado: celeste plano.
+ */
 @Composable
 fun EyesBotonPrincipal(
     texto: String,
@@ -333,20 +345,27 @@ fun EyesBotonPrincipal(
     cargando: Boolean = false
 ) {
     val interaccion = remember { MutableInteractionSource() }
+    val activo = enabled && !cargando
     Button(
         onClick = onClick,
-        enabled = enabled && !cargando,
+        enabled = activo,
         interactionSource = interaccion,
         shape = EyesShapes.Boton,
         colors = ButtonDefaults.buttonColors(
-            containerColor = EyesColors.Azul,
+            containerColor = Color.Transparent,
             contentColor = EyesColors.Blanco,
             disabledContainerColor = EyesColors.Celeste200,
             disabledContentColor = EyesColors.TextoTenue
         ),
         elevation = null,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        modifier = modifier.presionable(interaccion).heightIn(min = 44.dp)
+        modifier = modifier
+            .presionable(interaccion)
+            .heightIn(min = 44.dp)
+            .then(
+                if (activo) Modifier.clip(EyesShapes.Boton).background(EyesColors.DegradadoMarca)
+                else Modifier
+            )
     ) {
         if (cargando) {
             CircularProgressIndicator(Modifier.size(18.dp), color = EyesColors.Azul, strokeWidth = 2.dp)

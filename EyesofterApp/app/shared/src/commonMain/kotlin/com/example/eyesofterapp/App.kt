@@ -25,6 +25,8 @@ import com.example.eyesofterapp.composeApp.navigation.AppNavHost
 import com.example.eyesofterapp.composeApp.navigation.DirectorioNativo
 import com.example.eyesofterapp.composeApp.theme.EyeSofterTheme
 import com.example.eyesofterapp.location.LocationProvider
+import com.example.eyesofterapp.plataforma.InicioGoogle
+import com.example.eyesofterapp.plataforma.LocalAccionGoogle
 import com.example.eyesofterapp.plataforma.LocalTelefono
 import com.example.eyesofterapp.plataforma.Telefono
 import com.example.eyesofterapp.ui.AuthViewModel
@@ -51,6 +53,8 @@ fun App(
      */
     versionInstalada: Int? = null,
     versionInstaladaNombre: String = "",
+    /** Cuenta de Google del teléfono (solo Android). null = sin botón "Iniciar sesión con Google". */
+    inicioGoogle: InicioGoogle? = null,
 ) {
     EyeSofterTheme {
         CompositionLocalProvider(LocalTelefono provides telefono) {
@@ -98,6 +102,20 @@ fun App(
             val scope = rememberCoroutineScope()
             var panelActual by remember { androidx.compose.runtime.mutableStateOf<PanelViewModel?>(null) }
 
+            // Botón "Iniciar sesión con Google": pide la cuenta al teléfono y se la pasa al ViewModel.
+            val accionGoogle: (() -> Unit)? = inicioGoogle?.let { google ->
+                {
+                    scope.launch {
+                        try {
+                            google.idToken()?.let { authViewModel.loginGoogle(it) }
+                        } catch (e: Exception) {
+                            authViewModel.errorGoogle(e.message ?: "No se pudo iniciar sesión con Google.")
+                        }
+                    }
+                }
+            }
+
+            CompositionLocalProvider(LocalAccionGoogle provides accionGoogle) {
             AppNavHost(
                 container = container,
                 state = state,
@@ -124,6 +142,7 @@ fun App(
                     if (push != null) scope.launch { push.token()?.let { panel.registrarPush(it, push.plataforma) } }
                 },
             )
+            }
             }
         }
     }

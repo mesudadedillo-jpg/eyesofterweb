@@ -67,6 +67,8 @@ import com.example.eyesofterapp.composeApp.theme.EyesTarjeta
 import com.example.eyesofterapp.composeApp.theme.aparecer
 import com.example.eyesofterapp.composeApp.theme.aparecerMarca
 import com.example.eyesofterapp.ui.AuthUiState
+import com.example.eyesofterapp.plataforma.LocalAccionGoogle
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * Pantalla de inicio de sesión. No sabe nada de red: solo muestra el estado
@@ -264,6 +266,19 @@ fun LoginScreen(
                 cargando = state.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // "Iniciar sesión con Google" (solo donde la plataforma lo da: Android).
+            LocalAccionGoogle.current?.let { accionGoogle ->
+                SeparadorO()
+                BotonGoogle(onClick = accionGoogle, activo = !state.isLoading)
+                Text(
+                    "Usa la cuenta de Google con el correo que registró la escuela.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EyesColors.TextoTenue,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             // C-RFNN-02: código de 6 dígitos al correo o al celular, sin salir de la app.
             EyesBotonTexto(
