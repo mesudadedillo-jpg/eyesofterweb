@@ -48,8 +48,9 @@ class AuthApi(private val client: HttpClient) {
                 }
                 response.status.value in 400..499 -> {
                     // 429 = cuenta bloqueada por intentos fallidos: el servidor dice cuántos minutos faltan.
-                    val mensaje = try { response.body<ErrorDto>().error } catch (_: Exception) { "" }
-                    ResultadoRed.ErrorCliente(response.status.value, mensaje.ifBlank { "Datos de solicitud inválidos" })
+                    // 403 CORREO_POR_VERIFICAR = tutor que se registró y no ha escrito el código del correo.
+                    val error = try { response.body<ErrorDto>() } catch (_: Exception) { ErrorDto() }
+                    ResultadoRed.ErrorCliente(response.status.value, error.error.ifBlank { "Datos de solicitud inválidos" }, error.codigo)
                 }
                 else -> {
                     ResultadoRed.ErrorServidor(response.status.value, "Error en el servidor de autenticación")

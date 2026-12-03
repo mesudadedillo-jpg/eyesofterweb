@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.example.eyesofterapp.composeApp.theme.EyesBandas
+import com.example.eyesofterapp.composeApp.theme.EyesBotonFantasma
 import com.example.eyesofterapp.composeApp.theme.EyesBotonPrincipal
 import com.example.eyesofterapp.composeApp.theme.EyesBotonTexto
 import com.example.eyesofterapp.composeApp.theme.EyesColors
@@ -81,6 +82,8 @@ fun LoginScreen(
     onLogin: (username: String, password: String, codigo: String?) -> Unit,
     /** Abre "¿Olvidaste tu contraseña?" dentro de la app. */
     onOlvide: () -> Unit = {},
+    /** Abre "Crear cuenta de tutor" (la cuenta siempre queda con el rol Tutor). */
+    onRegistrarse: () -> Unit = {},
 ) {
     // rememberSaveable: conserva lo escrito aunque se rote el teléfono
     var username by rememberSaveable { mutableStateOf("") }
@@ -269,12 +272,19 @@ fun LoginScreen(
                 color = EyesColors.Azul,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // Registro de tutores: botón secundario (el principal sigue siendo "Iniciar sesión").
+            EyesBotonFantasma(
+                texto = "¿Eres tutor? Crea tu cuenta",
+                onClick = onRegistrarse,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // Empuja el pie hasta abajo (en pantallas altas).
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
         Text(
-            "Tu cuenta te la da la escuela. Es la misma del portal web.",
+            "El personal escolar recibe su cuenta de Dirección. Es la misma del portal web.",
             style = MaterialTheme.typography.bodySmall, color = EyesColors.TextoTenue,
             modifier = Modifier.padding(horizontal = 24.dp)
         )

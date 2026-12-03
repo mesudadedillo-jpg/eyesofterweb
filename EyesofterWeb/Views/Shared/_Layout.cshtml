@@ -77,6 +77,8 @@
                                         {
                                             <li><hr class="dropdown-divider" /></li>
                                             <li><a class="dropdown-item" asp-controller="Usuarios" asp-action="Index"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Usuarios</a></li>
+                                            @* Alumnos que los tutores dieron de alta en la app y esperan revisión. *@
+                                            <li><a class="dropdown-item" asp-controller="SolicitudesAlumno" asp-action="Index"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Solicitudes de alumnos</a></li>
                                             @if (esGlobal) { <li><a class="dropdown-item" asp-controller="Planteles" asp-action="Index"><i class="bi bi-buildings me-1" aria-hidden="true"></i>Escuelas</a></li> }
                                             <li><a class="dropdown-item" asp-controller="Auditoria" asp-action="Index"><i class="bi bi-journal-text me-1" aria-hidden="true"></i>Bitácora de auditoría</a></li>
                                             @if (esGlobal) { <li><a class="dropdown-item" asp-controller="Soporte" asp-action="Reportes"><i class="bi bi-bug me-1" aria-hidden="true"></i>Reportes de fallas</a></li> }

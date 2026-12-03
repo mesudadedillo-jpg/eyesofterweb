@@ -13,7 +13,9 @@ import com.example.eyesofterapp.domain.usecase.LoginUseCase
 import com.example.eyesofterapp.location.LocationProvider
 import com.example.eyesofterapp.ui.OpticasViewModel
 import com.example.eyesofterapp.ui.PanelViewModel
+import com.example.eyesofterapp.ui.MisAlumnosViewModel
 import com.example.eyesofterapp.ui.RecuperacionViewModel
+import com.example.eyesofterapp.ui.RegistroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +41,14 @@ class AppContainer(
     /** "¿Olvidaste tu contraseña?" (sin sesión). Se cierra al salir de la pantalla. */
     fun crearRecuperacion(): RecuperacionViewModel =
         RecuperacionViewModel(apiSinSesion, CoroutineScope(SupervisorJob() + Dispatchers.Main))
+
+    /** "Crear cuenta de tutor" (sin sesión). Se cierra al salir de la pantalla. */
+    fun crearRegistro(): RegistroViewModel =
+        RegistroViewModel(apiSinSesion, CoroutineScope(SupervisorJob() + Dispatchers.Main))
+
+    /** "Mis alumnos" del tutor (con sesión): solicitudes de alta que revisa la escuela. */
+    fun crearMisAlumnos(token: () -> String?, alVencerSesion: () -> Unit): MisAlumnosViewModel =
+        MisAlumnosViewModel(EyesApi(httpClient, token, alVencerSesion), CoroutineScope(SupervisorJob() + Dispatchers.Main))
 
     fun crearOpticasViewModel(): OpticasViewModel =
         OpticasViewModel(opticasApi, locationProvider)

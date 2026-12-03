@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.example.eyesofterapp.composeApp.navigation.Screen
 import com.example.eyesofterapp.composeApp.theme.EyesBotonIcono
 import com.example.eyesofterapp.composeApp.theme.EyesBotonPrincipal
+import com.example.eyesofterapp.composeApp.theme.EyesBotonTexto
 import com.example.eyesofterapp.composeApp.theme.EyesColors
 import com.example.eyesofterapp.composeApp.theme.EyesContador
 import com.example.eyesofterapp.composeApp.theme.EyesEtiqueta
@@ -175,6 +176,11 @@ private fun ColumnScope.PanelTutor(state: PanelUiState, onAbrir: (Screen) -> Uni
                 EyesIconos.Ojo, "Todavía no hay resultados",
                 if (state.cargando) "Buscando resultados..." else "Cuando Enfermería registre la revisión visual, te llegará un aviso y lo verás aquí."
             )
+            // Tutor recién registrado: todavía no tiene alumnos ligados a su cuenta.
+            if (!state.cargando) {
+                EyesBotonTexto("¿Aún no das de alta a tu hijo o hija? Hazlo aquí", onClick = { onAbrir(Screen.MisAlumnos) },
+                    color = EyesColors.Azul, modifier = Modifier.fillMaxWidth())
+            }
         }
     } else {
         ResultadoDestacado(reciente, Modifier.aparecer(4)) { onAbrir(Screen.Tamizaje(reciente.id)) }
@@ -194,6 +200,8 @@ private fun ColumnScope.PanelTutor(state: PanelUiState, onAbrir: (Screen) -> Uni
     }
 
     EyesEtiqueta("Accesos rápidos", EyesColors.TextoTenue)
+    // Registro de tutores: aquí da de alta a sus alumnos (la escuela revisa cada solicitud).
+    AccesoRapido(EyesIconos.Grupo, "Mis alumnos", "Dar de alta a mi hijo o hija", Modifier.fillMaxWidth()) { onAbrir(Screen.MisAlumnos) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AccesoRapido(EyesIconos.Lugar, "Clínicas cercanas", "Mapa y directorio", Modifier.weight(1f)) { onAbrir(Screen.Opticas()) }
         AccesoRapido(

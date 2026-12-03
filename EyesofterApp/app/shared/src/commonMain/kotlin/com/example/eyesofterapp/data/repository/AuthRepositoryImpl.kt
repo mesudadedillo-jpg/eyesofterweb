@@ -4,6 +4,7 @@ import com.example.eyesofterapp.data.model.LoginRequestDto
 import com.example.eyesofterapp.data.model.toDomain
 import com.example.eyesofterapp.data.network.AuthApi
 import com.example.eyesofterapp.data.network.ResultadoRed
+import com.example.eyesofterapp.domain.model.CorreoPorVerificarException
 import com.example.eyesofterapp.domain.model.InvalidCredentialsException
 import com.example.eyesofterapp.domain.model.RechazoDelServidorException
 import com.example.eyesofterapp.domain.model.RequiereCodigoException
@@ -23,6 +24,7 @@ class AuthRepositoryImpl(private val api: AuthApi) : AuthRepository {
             is ResultadoRed.ErrorCliente ->
                 if (resultado.clave == "REQUIERE_2FA" || resultado.clave == "CODIGO_2FA_INVALIDO")
                     Result.failure(RequiereCodigoException(resultado.mensaje, invalido = resultado.clave == "CODIGO_2FA_INVALIDO"))
+                else if (resultado.clave == "CORREO_POR_VERIFICAR") Result.failure(CorreoPorVerificarException(resultado.mensaje))
                 else if (resultado.codigo == 401) Result.failure(InvalidCredentialsException())
                 else Result.failure(RechazoDelServidorException(resultado.mensaje))
             is ResultadoRed.ErrorServidor -> Result.failure(Exception(resultado.mensaje))

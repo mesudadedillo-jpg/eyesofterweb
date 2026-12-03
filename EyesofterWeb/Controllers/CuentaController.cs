@@ -80,6 +80,33 @@ namespace EyesofterWeb.Controllers
                 return View(modelo);
             }
 
+            // Tutor que se registró en la app y todavía no confirma su correo: no entra hasta
+            // escribir el código. Igual que con "desactivada", solo se le dice a quien sabe la
+            // contraseña; los intentos equivocados cuentan para el bloqueo de 15 minutos.
+            if (usuario is not null && usuario.CorreoPorVerificar)
+            {
+                if (await _userManager.IsLockedOutAsync(usuario))
+                {
+                    ModelState.AddModelError(string.Empty, "Tu cuenta quedó bloqueada 15 minutos por 3 intentos fallidos. Puedes esperar o recuperar tu contraseña.");
+                    return View(modelo);
+                }
+                if (!await _userManager.CheckPasswordAsync(usuario, modelo.Password))
+                {
+                    await _userManager.AccessFailedAsync(usuario);
+                    _auditoria.Registrar("LOGIN_FALLIDO", "Usuario", usuario.Id, modelo.Correo, exito: false, usuario: usuario.Email);
+                    await GuardarAuditoriaAsync();
+                    ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
+                    return View(modelo);
+                }
+                await _userManager.ResetAccessFailedCountAsync(usuario);
+                // Se manda un código nuevo de una vez (si el límite lo permite): lo más probable es
+                // que el de la app ya haya vencido.
+                await Verificacion.EnviarAsync(usuario, HttpContext.Connection.RemoteIpAddress?.ToString());
+                TempData[ClaveCorreoVerificacion] = usuario.Email;
+                TempData["Aviso"] = "Antes de entrar confirma tu correo con el código que te enviamos.";
+                return RedirectToAction(nameof(VerificarCorreo));
+            }
+
             // No hay "recordarme": la sesión expira a los 15 minutos de inactividad (W-RFNN-01).
             var resultado = await _signInManager.PasswordSignInAsync(modelo.Correo, modelo.Password, isPersistent: false, lockoutOnFailure: true);
 
@@ -300,6 +327,83 @@ namespace EyesofterWeb.Controllers
             m.PorCelular = RecuperacionPassword.EsTelefono(m.Cuenta ?? "");
             m.SmsDisponible = _recuperacion.SmsDisponible;
             return m;
+        }
+
+        // ---------- Confirmar el correo de un tutor que se registró en la app ----------
+        // El registro solo existe en la app. Si ese tutor entra por la web sin haber escrito el
+        // código, llega aquí: escribe el código o pide otro con "Reenviar código".
+        // Las reglas viven en Servicios/VerificacionCorreo.cs (las mismas que el servidor de la app).
+
+        /// <summary>Correo que ya demostró su contraseña en Login (para calcular la cuenta regresiva real).</summary>
+        private const string ClaveCorreoVerificacion = "VerificarCorreo";
+        /// <summary>Correo escrito al pulsar "Reenviar código" (solo para volver a mostrarlo).</summary>
+        private const string ClaveCorreoEscrito = "VerificarCorreoEscrito";
+
+        /// <summary>El servicio se pide aquí (y no en el constructor) para no cambiar cómo las pruebas crean este controlador.</summary>
+        private VerificacionCorreo Verificacion => HttpContext.RequestServices.GetRequiredService<VerificacionCorreo>();
+
+        [AllowAnonymous]
+        public async Task<IActionResult> VerificarCorreo()
+        {
+            if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+            // Recién se pidió otro código: el botón espera el minuto completo, exista o no la cuenta.
+            if (TempData[ClaveCorreoEscrito] is string escrito)
+                return View(new VerificarCorreoViewModel { Correo = escrito, SegundosParaReenviar = VerificacionCorreo.SegundosEntreCodigos });
+            var correo = TempData.Peek(ClaveCorreoVerificacion) as string ?? "";
+            return View(new VerificarCorreoViewModel { Correo = correo, SegundosParaReenviar = await SegundosAsync(correo) });
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("acceso")]
+        public async Task<IActionResult> VerificarCorreo(VerificarCorreoViewModel modelo)
+        {
+            if (!ModelState.IsValid)
+            {
+                modelo.SegundosParaReenviar = await SegundosAsync(modelo.Correo);
+                return View(modelo);
+            }
+            var r = await Verificacion.VerificarAsync(modelo.Correo, modelo.Codigo);
+            if (!r.Exito)
+            {
+                ModelState.AddModelError(string.Empty, r.Mensaje!);
+                modelo.SegundosParaReenviar = await SegundosAsync(modelo.Correo);
+                return View(modelo);
+            }
+            TempData.Remove(ClaveCorreoVerificacion);
+            TempData["Exito"] = "¡Listo! Tu correo quedó confirmado. Ya puedes iniciar sesión aquí o en la app.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        /// <summary>Botón "Reenviar código". La respuesta es la misma exista o no la cuenta.</summary>
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("acceso")]
+        public async Task<IActionResult> ReenviarCodigoVerificacion(string? correo)
+        {
+            correo = (correo ?? "").Trim();
+            var usuario = await Verificacion.BuscarPendienteAsync(correo);
+            if (usuario is not null) await Verificacion.EnviarAsync(usuario, HttpContext.Connection.RemoteIpAddress?.ToString());
+            // Solo para volver a mostrar lo que escribió; NO cuenta como correo comprobado.
+            TempData[ClaveCorreoEscrito] = correo;
+            TempData["Exito"] = "Si la cuenta necesita confirmar su correo, te enviamos un código nuevo. Revisa también la carpeta de spam.";
+            return RedirectToAction(nameof(VerificarCorreo));
+        }
+
+        /// <summary>
+        /// Cuenta regresiva del botón "Reenviar código". Solo se calcula de verdad para el correo
+        /// que ya demostró su contraseña (el que guardó Login); para cualquier otro se responde
+        /// el tiempo completo, así la pantalla no revela si un correo tiene cuenta pendiente.
+        /// </summary>
+        private async Task<int> SegundosAsync(string? correo)
+        {
+            if (string.IsNullOrWhiteSpace(correo)) return 0;
+            var comprobado = TempData.Peek(ClaveCorreoVerificacion) as string;
+            var usuario = string.Equals(comprobado, correo.Trim(), StringComparison.OrdinalIgnoreCase)
+                ? await Verificacion.BuscarPendienteAsync(correo) : null;
+            return usuario is null ? 0 : await Verificacion.SegundosParaReenviarAsync(usuario);
         }
 
         // ---------- Crear la contraseña con el enlace del correo de bienvenida (alta de cuentas) ----------

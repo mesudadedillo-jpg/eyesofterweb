@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using System.Threading.RateLimiting;
@@ -185,6 +185,7 @@ builder.Services.AddScoped<Documentos>();
 builder.Services.AddScoped<ICorreo, CorreoConfigurado>(); // Brevo o Resend, según las variables
 builder.Services.AddScoped<ISms, SmsTwilio>();
 builder.Services.AddScoped<RecuperacionPassword>();
+builder.Services.AddScoped<VerificacionCorreo>();   // correo de tutores que se registran en la app
 builder.Services.AddScoped<AccesoGoogle>();
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 

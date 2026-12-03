@@ -37,3 +37,9 @@ class RechazoDelServidorException(mensaje: String) : Exception(mensaje)
  * ([invalido] = se mandó uno y no era correcto).
  */
 class RequiereCodigoException(mensaje: String, val invalido: Boolean) : Exception(mensaje)
+
+/**
+ * El tutor creó su cuenta en la app pero todavía no escribe el código que le llegó al correo.
+ * El servidor solo lo dice si la contraseña es correcta, y ya le mandó un código nuevo.
+ */
+class CorreoPorVerificarException(mensaje: String) : Exception(mensaje)

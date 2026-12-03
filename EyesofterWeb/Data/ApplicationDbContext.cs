@@ -41,6 +41,8 @@ namespace EyesofterWeb.Data
         public DbSet<Convenio> Convenios => Set<Convenio>();
         public DbSet<VinculacionEscritorio> VinculacionesEscritorio => Set<VinculacionEscritorio>();
         public DbSet<CodigoRecuperacion> CodigosRecuperacion => Set<CodigoRecuperacion>();
+        public DbSet<CodigoVerificacion> CodigosVerificacion => Set<CodigoVerificacion>();
+        public DbSet<SolicitudAlumno> SolicitudesAlumno => Set<SolicitudAlumno>();
         public DbSet<Campana> Campanas => Set<Campana>();
         public DbSet<Tutor> Tutores => Set<Tutor>();
         public DbSet<Alumno> Alumnos => Set<Alumno>();
@@ -122,6 +124,32 @@ namespace EyesofterWeb.Data
                 e.ToTable("codigos_recuperacion");
                 e.HasIndex(c => new { c.UsuarioId, c.CreadoEn });
                 e.HasOne(c => c.Usuario).WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Código para verificar el correo de un tutor que se registró en la app (lo crea Ktor;
+            // el portal también lo manda y lo valida si ese tutor intenta entrar por la web).
+            builder.Entity<CodigoVerificacion>(e =>
+            {
+                e.ToTable("codigos_verificacion");
+                e.HasIndex(c => new { c.UsuarioId, c.CreadoEn });
+                e.HasOne(c => c.Usuario).WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Alumno que un tutor dio de alta en la app; espera la aprobación de Dirección.
+            builder.Entity<SolicitudAlumno>(e =>
+            {
+                e.ToTable("solicitudes_alumno");
+                // La bandeja de Dirección busca "pendientes de mis escuelas".
+                e.HasIndex(s => new { s.PlantelId, s.Estado });
+                e.HasIndex(s => s.TutorId);
+                e.Property(s => s.Nivel).HasConversion<string>().HasMaxLength(20);
+                e.Property(s => s.Estado).HasConversion<string>().HasMaxLength(12);
+                e.Property(s => s.FechaNacimiento).HasColumnType("date");
+                // Si se borra el tutor, sus solicitudes ya no tienen sentido.
+                e.HasOne(s => s.Tutor).WithMany().HasForeignKey(s => s.TutorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(s => s.Plantel).WithMany().HasForeignKey(s => s.PlantelId).OnDelete(DeleteBehavior.Restrict);
+                // Si se borra el alumno creado, la solicitud queda como historial.
+                e.HasOne(s => s.Alumno).WithMany().HasForeignKey(s => s.AlumnoId).OnDelete(DeleteBehavior.SetNull);
             });
 
             builder.Entity<Campana>(e =>
@@ -330,6 +358,7 @@ namespace EyesofterWeb.Data
             builder.Entity<Tutor>().HasQueryFilter(t => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(t.PlantelId)
                                                         || t.Alumnos.Any(a => PlantelesPermitidos.Contains(a.PlantelId)));
             builder.Entity<GrupoEscolar>().HasQueryFilter(g => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(g.PlantelId));
+            builder.Entity<SolicitudAlumno>().HasQueryFilter(s => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(s.PlantelId));
             builder.Entity<Campana>().HasQueryFilter(c => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(c.PlantelId));
             builder.Entity<Convenio>().HasQueryFilter(c => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(c.PlantelId));
             builder.Entity<Tamizaje>().HasQueryFilter(t => FiltroEscuelaInactivo || PlantelesPermitidos.Contains(t.Alumno!.PlantelId));

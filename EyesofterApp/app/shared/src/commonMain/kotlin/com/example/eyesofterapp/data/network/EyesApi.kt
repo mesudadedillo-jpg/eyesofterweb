@@ -1,6 +1,14 @@
 package com.example.eyesofterapp.data.network
 
 import com.example.eyesofterapp.data.model.AceptarConsentimientoDto
+import com.example.eyesofterapp.data.model.CodigoEnviadoDto
+import com.example.eyesofterapp.data.model.CorreoDto
+import com.example.eyesofterapp.data.model.MensajeDto
+import com.example.eyesofterapp.data.model.PlantelDto
+import com.example.eyesofterapp.data.model.RegistroTutorDto
+import com.example.eyesofterapp.data.model.SolicitudAlumnoDto
+import com.example.eyesofterapp.data.model.SolicitudAlumnoEntradaDto
+import com.example.eyesofterapp.data.model.VerificarCorreoDto
 import com.example.eyesofterapp.data.model.CodigoSolicitadoDto
 import com.example.eyesofterapp.data.model.RestablecerPasswordDto
 import com.example.eyesofterapp.data.model.SolicitarCodigoDto
@@ -137,6 +145,31 @@ class EyesApi(
 
     suspend fun restablecerPassword(cuenta: String, codigo: String, password: String): ResultadoRed<Unit> = pedirSinCuerpo {
         post("/api/recuperar/restablecer") { contentType(ContentType.Application.Json); setBody(RestablecerPasswordDto(cuenta, codigo, password)) }
+    }
+
+    // --- Registro de tutores (sin sesión) — docs/REGISTRO_TUTORES.md ---
+
+    suspend fun planteles(): ResultadoRed<List<PlantelDto>> = pedir { get("/api/registro/planteles") }
+
+    suspend fun registrarTutor(datos: RegistroTutorDto): ResultadoRed<CodigoEnviadoDto> = pedir {
+        post("/api/registro") { contentType(ContentType.Application.Json); setBody(datos) }
+    }
+
+    suspend fun verificarCorreo(correo: String, codigo: String): ResultadoRed<MensajeDto> = pedir {
+        post("/api/registro/verificar") { contentType(ContentType.Application.Json); setBody(VerificarCorreoDto(correo, codigo)) }
+    }
+
+    /** "Reenviar código": manda otro código de verificación al correo. */
+    suspend fun reenviarCodigoVerificacion(correo: String): ResultadoRed<CodigoEnviadoDto> = pedir {
+        post("/api/registro/reenviar") { contentType(ContentType.Application.Json); setBody(CorreoDto(correo)) }
+    }
+
+    // --- Alta de alumnos por el tutor (con sesión) ---
+
+    suspend fun solicitudesAlumno(): ResultadoRed<List<SolicitudAlumnoDto>> = pedir { get("/api/solicitudes-alumno") { con() } }
+
+    suspend fun solicitarAltaAlumno(datos: SolicitudAlumnoEntradaDto): ResultadoRed<SolicitudAlumnoDto> = pedir {
+        post("/api/solicitudes-alumno") { con(); contentType(ContentType.Application.Json); setBody(datos) }
     }
 
     private suspend fun bytes(ruta: String): ResultadoRed<ByteArray> = try {

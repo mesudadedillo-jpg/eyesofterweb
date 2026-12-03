@@ -1,0 +1,54 @@
+@model VerificarCorreoViewModel
+@{
+    ViewData["Title"] = "Confirma tu correo";
+}
+@* Pantalla para el tutor que creó su cuenta en la app y entra por la web sin haber escrito el
+   código. Tiene dos formularios: uno para escribir el código y otro para "Reenviar código". *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-1"><i class="bi bi-envelope-check text-marca me-1" aria-hidden="true"></i>Confirma tu correo</h1>
+                @if (TempData["Aviso"] is string aviso)
+                {
+                    <div class="alert alert-warning small py-2" role="status">@aviso</div>
+                }
+                <p class="text-body-secondary small mb-3">
+                    Al crear tu cuenta en la app te enviamos un código de 6 dígitos a tu correo. Escríbelo aquí para
+                    activar tu cuenta. Vence en @EyesofterWeb.Servicios.VerificacionCorreo.MinutosVigencia minutos;
+                    si ya venció o no te llegó, pide otro.
+                </p>
+                <form asp-action="VerificarCorreo" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Correo" class="form-label"></label>
+                        <input asp-for="Correo" class="form-control" autocomplete="username" id="correo-verificar" />
+                        <span asp-validation-for="Correo" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Codigo" class="form-label"></label>
+                        <input asp-for="Codigo" class="form-control form-control-lg text-center font-monospace" inputmode="numeric"
+                               autocomplete="one-time-code" maxlength="7" placeholder="000000" autofocus />
+                        <span asp-validation-for="Codigo" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-marca w-100">Confirmar correo</button>
+                </form>
+
+                @* "Reenviar código": copia el correo del primer formulario al enviarse (js/reenviar-codigo.js)
+                   y queda deshabilitado mientras corre la cuenta regresiva de 1 minuto. *@
+                <form asp-action="ReenviarCodigoVerificacion" method="post" class="text-center mt-3" data-reenviar-codigo>
+                    <input type="hidden" name="correo" value="@Model.Correo" data-copiar-de="correo-verificar" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" data-espera="@Model.SegundosParaReenviar">
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i><span data-texto>Reenviar código</span>
+                    </button>
+                    <p class="small text-body-secondary mt-1 mb-0" data-aviso-espera aria-live="polite"></p>
+                </form>
+                <p class="small mt-3 mb-0 text-center"><a asp-action="Login">Volver a iniciar sesión</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/reenviar-codigo.js" asp-append-version="true"></script>
+}

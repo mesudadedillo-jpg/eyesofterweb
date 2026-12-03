@@ -21,6 +21,8 @@ sealed interface Screen {
     /** M-RS-01: guía rápida dentro de la app. */
     data object Guia : Screen
     data object Reportar : Screen
+    /** Tutor: dar de alta a sus alumnos y ver en qué va cada solicitud. */
+    data object MisAlumnos : Screen
 }
 
 /** Convierte datos.ruta de una notificación en la pantalla a la que lleva (M-RC-02). */
@@ -29,6 +31,8 @@ fun rutaAScreen(ruta: String?): Screen? = when {
     ruta.startsWith("tamizaje/") -> Screen.Tamizaje(ruta.removePrefix("tamizaje/"))
     ruta == "seguimiento" -> Screen.Seguimiento
     ruta == "comprobantes" -> Screen.Comprobantes
+    // Aviso "Alta de alumno aprobada / no aprobada" (lo crea el portal al revisar la solicitud).
+    ruta == "mis-alumnos" -> Screen.MisAlumnos
     ruta.startsWith("notificacion/") -> Screen.Notificaciones
     else -> null
 }

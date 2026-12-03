@@ -46,6 +46,18 @@ namespace EyesofterWeb.Seguridad
             _db = db;
         }
 
+        /// <summary>
+        /// Una cuenta con el correo sin confirmar (tutor que se registró en la app y no escribió el
+        /// código) no puede iniciar sesión por NINGÚN camino: contraseña, Google o dos pasos.
+        /// CuentaController ya la desvía a "Confirma tu correo" antes de llegar aquí; esto es la red
+        /// de seguridad por si otra ruta intenta iniciar sesión.
+        /// </summary>
+        public override async Task<bool> CanSignInAsync(ApplicationUser user)
+        {
+            if (user.CorreoPorVerificar) return false;
+            return await base.CanSignInAsync(user);
+        }
+
         /// <summary>true si la cookie de este navegador corresponde a un dispositivo vigente de esa cuenta.</summary>
         public override async Task<bool> IsTwoFactorClientRememberedAsync(ApplicationUser user)
         {

@@ -97,6 +97,27 @@ namespace EyesofterWeb.Models.ViewModels
         public bool SmsDisponible { get; set; }
     }
 
+    /// <summary>
+    /// Pantalla "Confirma tu correo": la ve un tutor que se registró en la app y entra por la web
+    /// sin haber escrito todavía el código que le llegó.
+    /// </summary>
+    public class VerificarCorreoViewModel
+    {
+        [Required(ErrorMessage = "Escribe tu correo.")]
+        [EmailAddress(ErrorMessage = "Escribe un correo electrónico válido.")]
+        [StringLength(120, ErrorMessage = "Es demasiado largo.")]
+        [Display(Name = "Correo electrónico")]
+        public string Correo { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Escribe el código que te enviamos.")]
+        [RegularExpression(@"^\s*\d{3}\s?\d{3}\s*$", ErrorMessage = "El código son 6 números.")]
+        [Display(Name = "Código de 6 dígitos")]
+        public string Codigo { get; set; } = string.Empty;
+
+        /// <summary>Segundos que faltan para poder pedir otro código (el botón muestra la cuenta regresiva).</summary>
+        public int SegundosParaReenviar { get; set; }
+    }
+
     public class RestablecerViewModel
     {
         [Required] public string Correo { get; set; } = string.Empty;

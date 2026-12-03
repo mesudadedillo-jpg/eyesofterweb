@@ -1,0 +1,110 @@
+@model Alumno
+@{
+    ViewData["Title"] = "Revisar solicitud de alumno";
+    var s = (SolicitudAlumno)ViewBag.Solicitud;
+}
+@* Revisión de una solicitud: arriba lo que escribió el tutor; abajo el alumno que se va a crear
+   (Dirección agrega la matrícula y puede corregir datos) y, aparte, el formulario para rechazar. *@
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Solicitudes de alumnos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@s.NombreCompleto</li>
+    </ol>
+</nav>
+<h1 class="h3">Revisar solicitud</h1>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <h2 class="h6 text-body-secondary mb-3"><i class="bi bi-phone me-1" aria-hidden="true"></i>Lo que envió el tutor desde la app</h2>
+        <dl class="row mb-0 small">
+            <dt class="col-sm-3">Tutor</dt>
+            <dd class="col-sm-9">@(s.Tutor?.NombreCompleto ?? "—") @if (s.Tutor is not null) { <span class="text-body-secondary">(@s.Tutor.Parentesco · @s.Tutor.Telefono · @s.Tutor.Correo)</span> }</dd>
+            <dt class="col-sm-3">Escuela</dt>
+            <dd class="col-sm-9">@s.Plantel?.Nombre</dd>
+            <dt class="col-sm-3">Alumno</dt>
+            <dd class="col-sm-9">@s.NombreCompleto · nacido el @s.FechaNacimiento.ToString("dd/MM/yyyy") · @s.GradoGrupo @(s.UsaLentes ? "· usa lentes" : "")</dd>
+            <dt class="col-sm-3">Recibida</dt>
+            <dd class="col-sm-9">@s.CreadaEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+        <div class="alert alert-info small mt-3 mb-0" role="note">
+            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+            Antes de aprobar, confirma con la escuela que el alumno está inscrito y que esta persona es su tutor.
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <h2 class="h5"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>Aprobar y registrar al alumno</h2>
+        <p class="small text-body-secondary">Escribe la matrícula y, si ya tiene, su grupo escolar. Puedes corregir los datos que el tutor escribió mal.</p>
+        <form asp-action="Aprobar" asp-route-id="@s.Id" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Matricula" class="form-label requerido"></label>
+                    <input asp-for="Matricula" class="form-control campo-mayusculas" placeholder="Ej. PRI2026010" autofocus />
+                    <span asp-validation-for="Matricula" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Nombre" class="form-label requerido"></label>
+                    <input asp-for="Nombre" class="form-control" />
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Apellidos" class="form-label requerido"></label>
+                    <input asp-for="Apellidos" class="form-control" />
+                    <span asp-validation-for="Apellidos" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="FechaNacimiento" class="form-label requerido">Fecha de nacimiento</label>
+                    <input asp-for="FechaNacimiento" class="form-control" />
+                    <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="GrupoEscolarId" class="form-label">Grupo escolar</label>
+                    <select asp-for="GrupoEscolarId" asp-items="ViewBag.GrupoEscolarId" class="form-select">
+                        <option value="">-- Sin grupo (se usan nivel, grado y letra) --</option>
+                    </select>
+                    <span asp-validation-for="GrupoEscolarId" class="text-danger small"></span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="Nivel" class="form-label requerido"></label>
+                    <select asp-for="Nivel" asp-items="Html.GetEnumSelectList<NivelEducativo>()" class="form-select"></select>
+                    <span asp-validation-for="Nivel" class="text-danger small"></span>
+                </div>
+                <div class="col-3 col-md-2">
+                    <label asp-for="Grado" class="form-label requerido"></label>
+                    <input asp-for="Grado" class="form-control" min="1" max="6" data-grados-segun="#Nivel" />
+                    <span asp-validation-for="Grado" class="text-danger small"></span>
+                </div>
+                <div class="col-3 col-md-3">
+                    <label asp-for="Grupo" class="form-label requerido"></label>
+                    <select asp-for="Grupo" class="form-select">
+                        <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option>
+                    </select>
+                    <span asp-validation-for="Grupo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="UsaLentes" class="form-check-input" role="switch" />
+                        <label asp-for="UsaLentes" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-marca mt-3"><i class="bi bi-person-check me-1" aria-hidden="true"></i>Aprobar y registrar</button>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-danger-subtle">
+    <div class="card-body">
+        <h2 class="h5"><i class="bi bi-x-octagon text-danger me-1" aria-hidden="true"></i>Rechazar</h2>
+        <form asp-action="Rechazar" asp-route-id="@s.Id" method="post">
+            <label for="motivo" class="form-label requerido">Motivo (el tutor lo verá en la app)</label>
+            <textarea id="motivo" name="motivo" class="form-control" rows="2" minlength="5" maxlength="300" required
+                      placeholder="Ej. No encontramos a ningún alumno con ese nombre inscrito en la escuela."></textarea>
+            <button type="submit" class="btn btn-outline-danger mt-2">Rechazar solicitud</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

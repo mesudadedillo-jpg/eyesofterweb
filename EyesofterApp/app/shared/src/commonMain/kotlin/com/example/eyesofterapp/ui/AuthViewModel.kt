@@ -6,6 +6,7 @@ import com.example.eyesofterapp.data.network.BASE_URL
 import com.example.eyesofterapp.data.network.OpticasApi
 import com.example.eyesofterapp.data.network.ResultadoRed
 import com.example.eyesofterapp.data.session.SesionGuardada
+import com.example.eyesofterapp.domain.model.CorreoPorVerificarException
 import com.example.eyesofterapp.domain.model.InvalidCredentialsException
 import com.example.eyesofterapp.domain.model.RechazoDelServidorException
 import com.example.eyesofterapp.domain.model.RequiereCodigoException
@@ -63,6 +64,11 @@ class AuthViewModel(
                     _state.update { it.copy(isLoading = false, error = "Correo o contraseña incorrectos") }
                     return@launch
                 }
+                is CorreoPorVerificarException -> {
+                    // Tutor registrado que no confirmó su correo: se abre "Confirma tu correo".
+                    _state.update { it.copy(isLoading = false, error = null, correoPorVerificar = username.trim()) }
+                    return@launch
+                }
                 is RechazoDelServidorException, is IllegalArgumentException -> {
                     _state.update { it.copy(isLoading = false, error = e.message) }
                     return@launch
@@ -83,6 +89,10 @@ class AuthViewModel(
                         if (e.invalido || codigo != null) e.message else null
                     }
                     is InvalidCredentialsException -> "Correo o contraseña incorrectos"
+                    is CorreoPorVerificarException -> {
+                        _state.update { it.copy(correoPorVerificar = username.trim()) }
+                        null
+                    }
                     is RechazoDelServidorException -> e.message
                     else -> "No se puede conectar al servidor ($BASE_URL). Revisa tu conexión."
                 }
@@ -102,6 +112,9 @@ class AuthViewModel(
         sesionGuardada?.guardar(sesion)
         _state.update { it.copy(isLoading = false, session = sesion, error = null, pideCodigo = false) }
     }
+
+    /** La pantalla "Confirma tu correo" ya se abrió (o el tutor regresó al login). */
+    fun verificacionAtendida() = _state.update { it.copy(correoPorVerificar = null) }
 
     fun logout() {
         sesionGuardada?.borrar()

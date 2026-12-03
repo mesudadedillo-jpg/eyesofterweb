@@ -29,7 +29,9 @@ import com.example.eyesofterapp.composeApp.screens.NotificacionesScreen
 import com.example.eyesofterapp.composeApp.screens.NuevoAvisoScreen
 import com.example.eyesofterapp.composeApp.screens.OpticasScreen
 import com.example.eyesofterapp.composeApp.screens.PausaVisualScreen
+import com.example.eyesofterapp.composeApp.screens.MisAlumnosScreen
 import com.example.eyesofterapp.composeApp.screens.RecuperarPasswordScreen
+import com.example.eyesofterapp.composeApp.screens.RegistroScreen
 import com.example.eyesofterapp.composeApp.screens.SeguimientoScreen
 import com.example.eyesofterapp.composeApp.screens.TamizajeScreen
 import com.example.eyesofterapp.composeApp.theme.EyesMotion
@@ -68,6 +70,8 @@ fun AppNavHost(
     token: () -> String?,
     onSesionVencida: () -> Unit,
     onConsentimientoAceptado: () -> Unit = {},
+    /** Ya se abrió "Confirma tu correo" para el tutor que intentó entrar sin confirmar. */
+    onVerificacionAtendida: () -> Unit = {},
     directorioNativo: DirectorioNativo? = null,
     /** Ruta pedida desde fuera (p. ej. al tocar una push): "tamizaje/12", "seguimiento"... */
     rutaExterna: StateFlow<String?>? = null,
@@ -77,33 +81,82 @@ fun AppNavHost(
 ) {
     val sesion = state.session
     if (sesion == null) {
-        SinSesion(container, state, onLogin)
+        SinSesion(container, state, onLogin, onVerificacionAtendida)
         return
     }
     PanelConSesion(container, sesion, onLogout, token, onSesionVencida, onConsentimientoAceptado, directorioNativo, rutaExterna, onRutaAtendida, alIniciarPanel)
 }
 
-/** Login o, si lo pidió, "¿Olvidaste tu contraseña?". "Atrás" regresa al login. */
+/** Pantallas sin sesión. Se guarda como texto para que sobreviva a girar el teléfono. */
+private enum class PantallaSinSesion { Login, Recuperar, Registro }
+
+/**
+ * Login, "¿Olvidaste tu contraseña?" o "Crear cuenta de tutor". "Atrás" regresa al login.
+ * Si un tutor intenta entrar sin haber confirmado su correo, se abre el registro directo en
+ * el paso del código (con "Reenviar código").
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun SinSesion(container: AppContainer, state: AuthUiState, onLogin: (String, String, String?) -> Unit) {
-    var recuperando by rememberSaveable { mutableStateOf(false) }
-    if (!recuperando) {
-        LoginScreen(state, onLogin, onOlvide = { recuperando = true })
-        return
+private fun SinSesion(
+    container: AppContainer,
+    state: AuthUiState,
+    onLogin: (String, String, String?) -> Unit,
+    onVerificacionAtendida: () -> Unit,
+) {
+    var pantalla by rememberSaveable { mutableStateOf(PantallaSinSesion.Login.name) }
+    // Correo que llegó desde el login con "correo por verificar" (se le pasa al registro).
+    var correoPendiente by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.correoPorVerificar) {
+        state.correoPorVerificar?.let {
+            correoPendiente = it
+            pantalla = PantallaSinSesion.Registro.name
+            onVerificacionAtendida()
+        }
     }
-    val recuperacion = remember { container.crearRecuperacion() }
-    DisposableEffect(recuperacion) { onDispose { recuperacion.cerrar() } }
-    val estado by recuperacion.state.collectAsState()
-    BackHandler { recuperando = false }
-    RecuperarPasswordScreen(
-        state = estado,
-        onPedirCodigo = recuperacion::pedirCodigo,
-        onReenviar = recuperacion::reenviar,
-        onRestablecer = recuperacion::restablecer,
-        onCambiarCuenta = recuperacion::cambiarCuenta,
-        onVolver = { recuperando = false },
-    )
+
+    when (PantallaSinSesion.valueOf(pantalla)) {
+        PantallaSinSesion.Login -> LoginScreen(
+            state, onLogin,
+            onOlvide = { pantalla = PantallaSinSesion.Recuperar.name },
+            onRegistrarse = { correoPendiente = null; pantalla = PantallaSinSesion.Registro.name },
+        )
+
+        PantallaSinSesion.Recuperar -> {
+            val recuperacion = remember { container.crearRecuperacion() }
+            DisposableEffect(recuperacion) { onDispose { recuperacion.cerrar() } }
+            val estado by recuperacion.state.collectAsState()
+            BackHandler { pantalla = PantallaSinSesion.Login.name }
+            RecuperarPasswordScreen(
+                state = estado,
+                onPedirCodigo = recuperacion::pedirCodigo,
+                onReenviar = recuperacion::reenviar,
+                onRestablecer = recuperacion::restablecer,
+                onCambiarCuenta = recuperacion::cambiarCuenta,
+                onVolver = { pantalla = PantallaSinSesion.Login.name },
+            )
+        }
+
+        PantallaSinSesion.Registro -> {
+            val registro = remember { container.crearRegistro() }
+            DisposableEffect(registro) { onDispose { registro.cerrar() } }
+            // Vino del login: se salta el formulario y se pide el código.
+            LaunchedEffect(registro, correoPendiente) { correoPendiente?.let(registro::empezarEnCodigo) }
+            val estado by registro.state.collectAsState()
+            val alLogin = { correoPendiente = null; pantalla = PantallaSinSesion.Login.name }
+            BackHandler { alLogin() }
+            RegistroScreen(
+                state = estado,
+                onEditar = registro::editar,
+                onRegistrar = registro::registrar,
+                onVerificar = registro::verificar,
+                onReenviar = registro::reenviar,
+                onCorregirDatos = { correoPendiente = null; registro.corregirDatos() },
+                onReintentarEscuelas = registro::cargarPlanteles,
+                onIrALogin = alLogin,
+                onVolver = alLogin,
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -251,6 +304,22 @@ private fun PanelConSesion(
                 onVolver = ::volver,
             )
             Screen.PausaVisual -> PausaVisualScreen(onVolver = ::volver)
+            Screen.MisAlumnos -> {
+                // Un ViewModel mientras la pantalla está abierta: al salir se detiene.
+                val misAlumnos = remember(sesion.token) { container.crearMisAlumnos(token, onSesionVencida) }
+                DisposableEffect(misAlumnos) { onDispose { misAlumnos.cerrar() } }
+                val estado by misAlumnos.state.collectAsState()
+                MisAlumnosScreen(
+                    state = estado,
+                    onAbrirFormulario = misAlumnos::abrirFormulario,
+                    onCerrarFormulario = misAlumnos::cerrarFormulario,
+                    onEditar = misAlumnos::editar,
+                    onEnviar = misAlumnos::enviar,
+                    onRefrescar = misAlumnos::refrescar,
+                    onMensajeVisto = misAlumnos::mensajeVisto,
+                    onVolver = ::volver,
+                )
+            }
         }
     }
 }

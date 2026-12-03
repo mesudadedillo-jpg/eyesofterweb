@@ -142,6 +142,10 @@ namespace EyesofterWeb.Migrations
                         .HasColumnType("text")
                         .HasColumnName("concurrency_stamp");
 
+                    b.Property<bool>("CorreoPorVerificar")
+                        .HasColumnType("boolean")
+                        .HasColumnName("correo_por_verificar");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -635,6 +639,57 @@ namespace EyesofterWeb.Migrations
                         .HasDatabaseName("ix_codigos_recuperacion_usuario_id_creado_en");
 
                     b.ToTable("codigos_recuperacion", (string)null);
+                });
+
+            modelBuilder.Entity("EyesofterWeb.Models.CodigoVerificacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("codigo_hash");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip");
+
+                    b.Property<DateTime?>("UsadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_en");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<DateTime>("VenceEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_en");
+
+                    b.HasKey("Id")
+                        .HasName("pk_codigos_verificacion");
+
+                    b.HasIndex("UsuarioId", "CreadoEn")
+                        .HasDatabaseName("ix_codigos_verificacion_usuario_id_creado_en");
+
+                    b.ToTable("codigos_verificacion", (string)null);
                 });
 
             modelBuilder.Entity("EyesofterWeb.Models.Comprobante", b =>
@@ -1343,6 +1398,102 @@ namespace EyesofterWeb.Migrations
                     b.ToTable("reportes_falla", (string)null);
                 });
 
+            modelBuilder.Entity("EyesofterWeb.Models.SolicitudAlumno", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AlumnoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("alumno_id");
+
+                    b.Property<string>("Apellidos")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("apellidos");
+
+                    b.Property<DateTime>("CreadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creada_en");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaNacimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_nacimiento");
+
+                    b.Property<int>("Grado")
+                        .HasColumnType("integer")
+                        .HasColumnName("grado");
+
+                    b.Property<string>("Grupo")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)")
+                        .HasColumnName("grupo");
+
+                    b.Property<string>("MotivoRechazo")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo_rechazo");
+
+                    b.Property<string>("Nivel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("nivel");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<int>("PlantelId")
+                        .HasColumnType("integer")
+                        .HasColumnName("plantel_id");
+
+                    b.Property<DateTime?>("RevisadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revisada_en");
+
+                    b.Property<string>("RevisadaPor")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("revisada_por");
+
+                    b.Property<int>("TutorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tutor_id");
+
+                    b.Property<bool>("UsaLentes")
+                        .HasColumnType("boolean")
+                        .HasColumnName("usa_lentes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_solicitudes_alumno");
+
+                    b.HasIndex("AlumnoId")
+                        .HasDatabaseName("ix_solicitudes_alumno_alumno_id");
+
+                    b.HasIndex("TutorId")
+                        .HasDatabaseName("ix_solicitudes_alumno_tutor_id");
+
+                    b.HasIndex("PlantelId", "Estado")
+                        .HasDatabaseName("ix_solicitudes_alumno_plantel_id_estado");
+
+                    b.ToTable("solicitudes_alumno", (string)null);
+                });
+
             modelBuilder.Entity("EyesofterWeb.Models.SolicitudResultados", b =>
                 {
                     b.Property<int>("Id")
@@ -1794,18 +1945,18 @@ namespace EyesofterWeb.Migrations
 
             modelBuilder.Entity("EyesofterWeb.Models.Alumno", b =>
                 {
+                    b.HasOne("EyesofterWeb.Models.GrupoEscolar", "GrupoEscolar")
+                        .WithMany("Alumnos")
+                        .HasForeignKey("GrupoEscolarId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_alumnos_grupos_escolares_grupo_escolar_id");
+
                     b.HasOne("EyesofterWeb.Models.Plantel", "Plantel")
                         .WithMany()
                         .HasForeignKey("PlantelId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_alumnos_planteles_plantel_id");
-
-                    b.HasOne("EyesofterWeb.Models.GrupoEscolar", "GrupoEscolar")
-                        .WithMany("Alumnos")
-                        .HasForeignKey("GrupoEscolarId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_alumnos_grupos_escolares_grupo_escolar_id");
 
                     b.HasOne("EyesofterWeb.Models.Tutor", "Tutor")
                         .WithMany("Alumnos")
@@ -1956,6 +2107,18 @@ namespace EyesofterWeb.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("EyesofterWeb.Models.CodigoVerificacion", b =>
+                {
+                    b.HasOne("EyesofterWeb.Models.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_codigos_verificacion_users_usuario_id");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("EyesofterWeb.Models.Comprobante", b =>
                 {
                     b.HasOne("EyesofterWeb.Models.Caso", "Caso")
@@ -2056,6 +2219,35 @@ namespace EyesofterWeb.Migrations
                     b.Navigation("Caso");
 
                     b.Navigation("Clinica");
+                });
+
+            modelBuilder.Entity("EyesofterWeb.Models.SolicitudAlumno", b =>
+                {
+                    b.HasOne("EyesofterWeb.Models.Alumno", "Alumno")
+                        .WithMany()
+                        .HasForeignKey("AlumnoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_solicitudes_alumno_alumnos_alumno_id");
+
+                    b.HasOne("EyesofterWeb.Models.Plantel", "Plantel")
+                        .WithMany()
+                        .HasForeignKey("PlantelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitudes_alumno_planteles_plantel_id");
+
+                    b.HasOne("EyesofterWeb.Models.Tutor", "Tutor")
+                        .WithMany()
+                        .HasForeignKey("TutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitudes_alumno_tutores_tutor_id");
+
+                    b.Navigation("Alumno");
+
+                    b.Navigation("Plantel");
+
+                    b.Navigation("Tutor");
                 });
 
             modelBuilder.Entity("EyesofterWeb.Models.SolicitudResultados", b =>

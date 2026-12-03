@@ -115,6 +115,7 @@ fun App(
                 token = { authViewModel.token },
                 onSesionVencida = authViewModel::sesionVencida,
                 onConsentimientoAceptado = authViewModel::consentimientoAceptado,
+                onVerificacionAtendida = authViewModel::verificacionAtendida,
                 directorioNativo = directorioNativo,
                 rutaExterna = rutaExterna,
                 onRutaAtendida = onRutaAtendida,

@@ -30,6 +30,13 @@ namespace EyesofterWeb.Models
         public bool Activo { get; set; } = true;
 
         /// <summary>
+        /// true = el tutor creó su cuenta en la app y todavía no escribe el código que le llegó al
+        /// correo. Mientras sea true no puede entrar ni en la web ni en la app. Las cuentas que crea
+        /// Dirección nacen en false (su correo ya lo validó la escuela), así que no les afecta.
+        /// </summary>
+        public bool CorreoPorVerificar { get; set; }
+
+        /// <summary>
         /// Solo para Dirección: administra TODO el sistema (todas las escuelas, altas de escuelas).
         /// Es para el equipo del proyecto, no para el director de una escuela. Una cuenta de
         /// Dirección o Enfermería sin esta marca solo ve las escuelas de <see cref="Planteles"/>.
