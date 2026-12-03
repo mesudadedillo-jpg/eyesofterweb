@@ -93,6 +93,9 @@ jobs:
           EYESOFTER_KEYSTORE: ${{ runner.temp }}/eyesofter.jks
           EYESOFTER_KEYSTORE_PASSWORD: ${{ secrets.EYESOFTER_KEYSTORE_PASSWORD }}
           EYESOFTER_KEY_ALIAS: ${{ secrets.EYESOFTER_KEY_ALIAS }}
+          # ID del cliente OAuth WEB de Google (el mismo del portal). Sin este secreto el APK
+          # sale sin el botón "Iniciar sesión con Google" (lo demás funciona igual).
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
           # VERSION y VERSION_CODE vienen del primer paso. Siempre crece: cada
           # publicación se instala encima de la anterior.
         run: |
