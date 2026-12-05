@@ -153,6 +153,9 @@ El repositorio trae `Dockerfile` y `railway.json` (healthcheck en `/salud`).
 | `Eyesofter__UrlApk` | (Opcional) Dónde se descarga el instalador de Android. Por defecto, el último APK publicado en GitHub Releases de este repositorio (`eyesofterweb`, flujo *Publicar APK*) (página pública `/App`) |
 | `CUENTAS_PRUEBA_PASSWORD` | (Opcional) Crea y mantiene una cuenta de prueba por rol en una escuela ficticia aparte (ver abajo). Pon esta variable a mano en el panel; no la publiques |
 | `CUENTAS_PRUEBA_CORREO` | (Opcional) Correo base de las cuentas de prueba. Si no se define, se usa `ADMIN_CORREO` |
+| `DEMO_METANOIA_PASSWORD` | (Opcional) Llena la Escuela METANOIA con datos de demostración (ver abajo). Contraseña de todas sus cuentas demo |
+| `DEMO_METANOIA_CORREO` | (Opcional) Correo base de las cuentas demo. Si no se define, se usa `CUENTAS_PRUEBA_CORREO` o `ADMIN_CORREO` |
+| `DEMO_METANOIA_BORRAR` | (Opcional) `true` borra todos los datos demo de METANOIA al arrancar (y no crea nada) |
 
 3. *Settings → Networking → Generate Domain*. Pon esa URL en `URL_PORTAL` del servidor de la app.
 4. Al arrancar aplica las migraciones y crea la cuenta de Dirección. Revisa `https://<dominio>/salud`.
@@ -193,6 +196,30 @@ llega a quien las configuró. Dirección de prueba también activa la verificaci
 Si se borra algo, se vuelve a crear al reiniciar; el pase de prueba se renueva al vencer; si cambias
 `CUENTAS_PRUEBA_PASSWORD`, las cuentas toman la nueva contraseña. La óptica de prueba aparece en el
 directorio de clínicas con la leyenda "(ficticia)".
+
+### Datos de demostración en la Escuela METANOIA
+
+Con `DEMO_METANOIA_PASSWORD`, el portal llena **una sola vez** la escuela cuyo nombre contiene "METANOIA"
+con datos inventados pero realistas, para mostrar el sistema mientras la escuela está de vacaciones:
+
+- Grupos de 1.° a 6.° de primaria y 1.° a 3.° de secundaria (A y B), 7 a 9 alumnos por grupo (≈145), con hermanos.
+- Un tutor por familia (≈120), todos con cuenta de Tutor y aviso de privacidad aceptado; los alumnos de secundaria con cuenta de Alumno.
+- Campañas de otoño 2026 (≈90 % evaluado: 71 % verde, 19 % amarillo, 10 % rojo) y primavera 2026.
+- Casos en todas las etapas: abiertos, con pase y cita solicitada o confirmada, con receta por revisar o rechazada, y cerrados con atención.
+- Notificaciones de resultado para los tutores y avisos de citas y comprobantes para Enfermería, marcadas como **ya enviadas**: nunca se manda un correo, push ni SMS.
+
+Las cuentas usan el correo base con `+mtn.` (con `micorreo@gmail.com`):
+
+| Rol | Cuenta |
+|---|---|
+| Enfermería (solo METANOIA) | `micorreo+mtn.enfermeria@gmail.com` |
+| Dirección (solo METANOIA) | `micorreo+mtn.direccion@gmail.com` |
+| Tutores | `micorreo+mtn.<nombre>.<apellido>.<nnn>@gmail.com` (aparecen en *Usuarios*) |
+| Alumnos de secundaria | `micorreo+mtn.alumno.<matrícula>@gmail.com` |
+
+Las matrículas empiezan con `MT26`. Usa las ópticas y especialistas que ya existen (las de convenio primero).
+Reiniciar no duplica nada; si cambias la contraseña, las cuentas la toman. Para quitarlo todo, pon
+`DEMO_METANOIA_BORRAR=true`, reinicia una vez y después borra las tres variables (los grupos escolares se conservan).
 
 Si falta `EYESOFTER_CLAVE_DATOS`, el portal se detiene a propósito con un mensaje claro en los logs:
 sin esa llave no puede proteger los datos de los alumnos.

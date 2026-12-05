@@ -63,7 +63,7 @@ En producción solo HTTPS (TLS 1.2+, lo pone Railway; C-RC-03). La app de releas
 |---|---|---|
 | Nadie | — | `GET /`, `GET /salud`, `POST /api/login`, `GET /opticas/cercanas`, `GET /api/clinicas`, `POST /api/reportes` |
 | La app (con sesión) | `Authorization: Bearer <token>` con el `token` del login | Todo lo demás bajo `/api/` |
-| Nadie (vinculación) | — | `POST /api/escritorio/vinculaciones`, `POST /api/escritorio/vinculaciones/estado`, `GET/POST /escritorio/vincular` (página web) |
+| Nadie (vinculación) | — | `POST /api/escritorio/vinculaciones`, `POST /api/escritorio/vinculaciones/estado`, `GET/POST /escritorio/vincular` (página web); con sesión de Dirección/Enfermería: `POST /api/escritorio/vinculaciones/sesion` |
 | Equipo de escritorio vinculado | `Authorization: Bearer <token del equipo>` (§13). **No** sirve el token de la app, ni el del equipo en las rutas de la app | Resto de `/api/escritorio/...` |
 
 **401** `{"error": "Sesión inválida o vencida. Inicia sesión de nuevo."}` cuando: no hay token, venció
@@ -440,6 +440,14 @@ cuando una tele pide "entra a esta página y escribe el código":
    (el token se entrega **una sola vez**) · **410** `{"codigo":"VINCULACION_EXPIRADA"}` si venció o ya se usó.
 4. Desde ahí, todas las rutas de abajo llevan `Authorization: Bearer <token del equipo>`.
 
+**Atajo con la sesión (sin navegador).** Si en el escritorio ya se entró con la cuenta del portal
+(`POST /api/login`, con su código de dos pasos si lo pide), el equipo se vincula con esa misma sesión:
+`POST /api/escritorio/vinculaciones/sesion` con `Authorization: Bearer <token de sesión>` y
+`{"equipo": "Enfermería PC1"}` → **200** `{"estado":"APROBADA","token":"…","usuario":"…","nombre":"…","equipo":"…"}`.
+**401** sin sesión (o con un token de equipo) · **403** `ROL_NO_PERMITIDO` (no es Dirección ni Enfermería) ·
+**403** `ADMINISTRADOR_GLOBAL` (no tiene escuela fija: use una cuenta asignada a la escuela) ·
+**403** `SIN_ESCUELA`. Queda en la bitácora (`VINCULAR_EQUIPO`). El escritorio lo hace solo al iniciar sesión.
+
 El equipo trabaja con las **escuelas de la cuenta que lo aprobó**: solo busca y envía alumnos de ellas.
 Las solicitudes se guardan en la tabla `vinculaciones_escritorio` (solo la huella SHA-256 del secreto),
 así que funciona aunque haya varias instancias del servidor.
@@ -514,6 +522,7 @@ Si cambias una, cámbiala en los dos (`eyesofterweb/Servicios/Expedientes.cs` y 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-05 | **Escritorio: vinculación con la sesión.** Nueva `POST /api/escritorio/vinculaciones/sesion`: el personal que ya inició sesión en el escritorio lo conecta a su escuela sin abrir el navegador. |
 | 2026-11-30 | **El pase médico del tutor se reemplaza por el QR del especialista.** El especialista genera un código en el portal (`/Pases`, tabla `solicitudes_resultados`, vence en 15 min, un solo uso). El QR lleva `{URL_PORTAL}/Pases/Compartir?codigo=…`; la app lo escanea (Android, Google Code Scanner) y abre esa página del portal, donde el tutor elige a su alumno y acepta compartir. **Sin rutas nuevas en Ktor.** La app ya no llama a `GET /api/tamizajes/{id}/pase.png` ni muestra `caso.pase` (los campos siguen en el DTO). **Pendiente en el servidor Ktor:** `POST /api/tamizajes/{id}/destino` debería dejar de crear pases y cambiar el `mensaje` ("Muestra este pase…"); mientras tanto la app muestra su propio mensaje. |
 | 2026-11-21 (c) | **Seguridad.** `LoginRequestDto` agrega `codigo` (verificación en dos pasos); nuevos `REQUIERE_2FA`, `CODIGO_2FA_INVALIDO` (401) y `ACTIVAR_2FA` (403). La página de vinculación del escritorio pide el código. Token del personal: 12 h. Cabecera HSTS. |
 | 2026-11-21 (b) | **Varias escuelas.** El personal solo ve lo de sus escuelas (`usuario_planteles`; `administrador_global` ve todas); lo de otra escuela es 404. Alertas a la Enfermería de la escuela del alumno. Avisos y seguimiento por escuela. Reportes de fallas al administrador global. El escritorio trabaja con las escuelas de quien lo vinculó; matrícula única por escuela y nuevo **409** `MATRICULA_AMBIGUA`. Vinculaciones en la base. **Convenios:** `convenio` en `Optica`, `ClinicaDto` (con sesión de tutor) y `PaseDto`. |

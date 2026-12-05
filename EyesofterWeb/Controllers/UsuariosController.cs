@@ -239,6 +239,44 @@ namespace EyesofterWeb.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Elimina la cuenta de forma DEFINITIVA (no solo la desactiva): ya no puede entrar en la web,
+        /// la app ni el escritorio, y se borran su bandeja, sus teléfonos registrados, su escuela asignada,
+        /// su inicio con Google y sus códigos. NO se borran los expedientes: el tutor, el alumno, la
+        /// clínica, los tamizajes, casos y comprobantes siguen en el sistema; la bitácora conserva quién
+        /// hizo cada cosa y los consentimientos aceptados se guardan como constancia (C-RC-08).
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Eliminar(string id)
+        {
+            var u = await AdministrableAsync(id);
+            if (u is null) return TempData.ContainsKey("Error") ? RedirectToAction(nameof(Index)) : NotFound();
+            if (u.Id == _userManager.GetUserId(User)) { TempData["Error"] = "No puedes eliminar tu propia cuenta."; return RedirectToAction(nameof(Index)); }
+            if (u.AdministradorGlobal && !await _db.Users.AnyAsync(x => x.Id != u.Id && x.AdministradorGlobal && x.Activo))
+            {
+                TempData["Error"] = "Es el único administrador global activo: marca a otra cuenta como administrador global antes de eliminarla.";
+                return RedirectToAction(nameof(Index));
+            }
+            var correo = u.Email;
+            var nombre = u.NombreCompleto;
+            await using var tx = await _db.Database.BeginTransactionAsync();
+            await _db.Notificaciones.Where(n => n.UsuarioId == u.Id).ExecuteDeleteAsync();
+            await _db.Dispositivos.Where(d => d.UsuarioId == u.Id).ExecuteDeleteAsync();
+            var r = await _userManager.DeleteAsync(u);
+            if (!r.Succeeded)
+            {
+                await tx.RollbackAsync();
+                TempData["Error"] = "No se pudo eliminar la cuenta: " + string.Join(" ", r.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Index));
+            }
+            _auditoria.Registrar("ELIMINAR_USUARIO", "Usuario", id, correo);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+            TempData["Exito"] = $"Se eliminó la cuenta de {nombre} ({correo}). Sus expedientes se conservan; si vuelve a necesitar acceso, crea una cuenta nueva.";
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Desbloquear(string id)
