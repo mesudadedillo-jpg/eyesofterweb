@@ -13,6 +13,12 @@ import com.example.eyesofterapp.data.network.HttpClientFactory
 import com.example.eyesofterapp.data.network.ResultadoRed
 import com.example.eyesofterapp.data.session.SesionGuardada
 import com.google.firebase.FirebaseApp
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.TimeUnit
 
 /**
@@ -24,7 +30,10 @@ import java.util.concurrent.TimeUnit
  * (el mínimo que permite Android) aunque la app esté cerrada, revisa la bandeja y muestra como
  * notificación lo que no se ha leído ni mostrado.
  *
- * - Solo se programa si NO hay Firebase (si lo hay, las push ya llegan y se verían dobles).
+ * - No hace nada si hay push de verdad: Firebase en el APK **y** en el servidor (/salud → "push": true).
+ *   Si el APK trae Firebase pero el servidor no tiene FIREBASE_SERVICE_ACCOUNT, sigue revisando:
+ *   si no, con la app cerrada no llegaba nada.
+ * - Un hijo que entró con la cuenta de su tutor no tiene bandeja propia: no se revisa.
  * - Solo corre con internet (Constraints) y con sesión iniciada.
  * - Recuerda qué avisos ya mostró (SharedPreferences "avisos_respaldo"), para no repetirlos.
  * - La primera vez solo "aprende" los avisos que ya había: no llena el teléfono de avisos viejos.
@@ -33,11 +42,12 @@ class RevisarAvisosWorker(context: Context, params: WorkerParameters) : Coroutin
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        if (FirebaseApp.getApps(ctx).isNotEmpty()) return Result.success()
         val sesion = SesionGuardada().leer() ?: return Result.success()   // sin sesión, nada que revisar
+        if (sesion.user.perfilAlumno) return Result.success()
 
         val cliente = HttpClientFactory.create()
         try {
+            if (FirebaseApp.getApps(ctx).isNotEmpty() && pushEnServidor(cliente)) return Result.success()
             val api = EyesApi(cliente, token = { sesion.token }, alVencerSesion = {})
             val bandeja = when (val r = api.bandeja()) {
                 is ResultadoRed.Exito -> r.data
@@ -68,6 +78,11 @@ class RevisarAvisosWorker(context: Context, params: WorkerParameters) : Coroutin
         }
     }
 
+    /** /salud dice si el servidor manda push de Firebase. */
+    private suspend fun pushEnServidor(cliente: HttpClient): Boolean = runCatching {
+        cliente.get("/salud").body<JsonObject>()["push"]?.jsonPrimitive?.booleanOrNull == true
+    }.getOrDefault(false)
+
     companion object {
         private const val NOMBRE = "revisar-avisos"
         private const val PREFS = "avisos_respaldo"
@@ -75,14 +90,10 @@ class RevisarAvisosWorker(context: Context, params: WorkerParameters) : Coroutin
 
         /**
          * Lo llama MainActivity al abrir la app. "KEEP": si ya estaba programado, no lo duplica.
-         * Si el APK sí tiene Firebase, cancela el respaldo (las push ya funcionan).
+         * Siempre se programa: cada vez revisa si las push de verdad funcionan (ver doWork).
          */
         fun programar(context: Context) {
             val wm = WorkManager.getInstance(context)
-            if (FirebaseApp.getApps(context).isNotEmpty()) {
-                wm.cancelUniqueWork(NOMBRE)
-                return
-            }
             val pedido = PeriodicWorkRequestBuilder<RevisarAvisosWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()

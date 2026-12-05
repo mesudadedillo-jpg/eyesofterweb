@@ -24,6 +24,7 @@ class SesionGuardada(private val settings: Settings = Settings()) {
                 role = Role.fromString(settings.getString(ROL, "")),
                 id = settings.getString(ID, ""),
                 requiereConsentimiento = settings.getBoolean(CONSENTIMIENTO, false),
+                perfilAlumno = settings.getBoolean(PERFIL_ALUMNO, false),
             )
         )
     }
@@ -35,13 +36,14 @@ class SesionGuardada(private val settings: Settings = Settings()) {
         settings.putString(ROL, sesion.user.role.name)
         settings.putString(ID, sesion.user.id)
         settings.putBoolean(CONSENTIMIENTO, sesion.user.requiereConsentimiento)
+        settings.putBoolean(PERFIL_ALUMNO, sesion.user.perfilAlumno)
     }
 
     /** El tutor aceptó el aviso de privacidad: no volver a pedirlo al abrir la app. */
     fun consentimientoAceptado() = settings.putBoolean(CONSENTIMIENTO, false)
 
     fun borrar() {
-        listOf(TOKEN, USUARIO, NOMBRE, ROL, ID, CONSENTIMIENTO).forEach { settings.remove(it) }
+        listOf(TOKEN, USUARIO, NOMBRE, ROL, ID, CONSENTIMIENTO, PERFIL_ALUMNO).forEach { settings.remove(it) }
     }
 
     private companion object {
@@ -51,5 +53,6 @@ class SesionGuardada(private val settings: Settings = Settings()) {
         const val ROL = "sesion_rol"
         const val ID = "sesion_id"
         const val CONSENTIMIENTO = "sesion_requiere_consentimiento"
+        const val PERFIL_ALUMNO = "sesion_perfil_alumno"
     }
 }

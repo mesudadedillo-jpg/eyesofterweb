@@ -46,4 +46,10 @@ class AuthRepositoryImpl(private val api: AuthApi) : AuthRepository {
             is ResultadoRed.Desconocido -> Result.failure(resultado.excepcion)
         }
     }
+
+    override suspend fun entrarComo(tokenTutor: String, alumnoId: Int): Result<Session> =
+        when (val r = api.entrarComo(tokenTutor, alumnoId)) {
+            is ResultadoRed.Exito -> Result.success(r.data.toDomain())
+            else -> Result.failure(RechazoDelServidorException(r.aMensajeUsuario()))
+        }
 }

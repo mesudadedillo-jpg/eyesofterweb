@@ -5,7 +5,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.example.eyesofterapp.composeApp.navigation.Screen
+import com.example.eyesofterapp.composeApp.screens.AccesoHijosScreen
 import com.example.eyesofterapp.composeApp.screens.ComprobantesScreen
+import com.example.eyesofterapp.composeApp.screens.ElegirPerfilScreen
+import com.example.eyesofterapp.data.model.AccesoHijoDto
+import com.example.eyesofterapp.domain.model.PerfilHijo
+import com.example.eyesofterapp.domain.model.Session
 import com.example.eyesofterapp.composeApp.screens.ConsentimientoScreen
 import com.example.eyesofterapp.composeApp.screens.ElegirDestinoScreen
 import com.example.eyesofterapp.composeApp.screens.GuiaScreen
@@ -132,7 +137,20 @@ fun main(args: Array<String>) {
                 {}, {}, { _, _, _ -> }, {}, {}
             )
         },
+        "01d-quien-va-a-entrar" to {
+            val conHijos = tutor.copy(perfiles = listOf(PerfilHijo(3, "Ana López Hernández", "3° B · Primaria"), PerfilHijo(4, "Emilio López Hernández", "1° A · Primaria")))
+            ElegirPerfilScreen(Session("t", conHijos), cargando = false, error = null, onElegir = {}, onCancelar = {})
+        },
         "02-inicio-tutor" to { InicioScreen(tutor, panelTutor, {}, {}, {}) },
+        "02b-acceso-de-mis-hijos" to {
+            val hijos = listOf(
+                AccesoHijoDto(3, "Ana López Hernández", "3° B · Primaria", conCuentaTutor = true, sugerencia = "ana.lopez42"),
+                AccesoHijoDto(4, "Emilio López Hernández", "1° A · Secundaria", usuarioPropio = "emilio.lopez27", sugerencia = "emilio.lopez81"),
+                AccesoHijoDto(5, "Sofía López Hernández", "1° A · Primaria", sugerencia = "sofia.lopez15"),
+            )
+            AccesoHijosScreen(panelTutor.copy(accesoHijos = hijos), {}, { _, _ -> }, { _, _, _, _ -> }, { _, _, _ -> }, {}, {}, {})
+        },
+        "02c-inicio-alumno-con-cuenta-del-tutor" to { InicioScreen(alumno.copy(fullName = "Ana López Hernández", perfilAlumno = true), PanelUiState(), {}, {}, {}) },
         "03-resultado-amarillo" to {
             CompositionLocalProvider(LocalTelefono provides telefonoFalso) {
                 TamizajeScreen("t1", panelTutor, { _, _, _ -> }, {}, {}, {}, {}, {})
