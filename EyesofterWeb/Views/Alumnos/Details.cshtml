@@ -42,11 +42,26 @@
                             <div class="small text-body-secondary">Sin grupo escolar: no pasará de año automáticamente.</div>
                         }
                     </dd>
+                    <dt class="col-5">CURP</dt>
+                    <dd class="col-7"><code>@(Model.Curp ?? "—")</code>
+                        @if (Model.Curp is null && puedeEditar) { <div class="small text-warning-emphasis">Falta capturarla: <a asp-action="Edit" asp-route-id="@Model.Id">editar</a>.</div> }
+                    </dd>
                     <dt class="col-5">Nacimiento</dt><dd class="col-7">@Model.FechaNacimiento.ToString("dd/MM/yyyy")</dd>
                     <dt class="col-5">@Html.DisplayNameFor(m => m.UsaLentes)</dt><dd class="col-7">@(Model.UsaLentes ? "Sí" : "No")</dd>
                     <dt class="col-5">Tutor</dt>
                     <dd class="col-7">
-                        @if (puedeEditar)
+                        @if (Model.TutorId is null)
+                        {
+                            <span class="badge text-bg-warning">Aún sin tutor</span>
+                            @if (puedeEditar)
+                            {
+                                <div class="d-flex flex-wrap gap-2 mt-1">
+                                    <a asp-controller="Tutores" asp-action="Create" asp-route-alumnoId="@Model.Id" class="btn btn-sm btn-marca"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Asignar tutor nuevo</a>
+                                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Elegir uno registrado</a>
+                                </div>
+                            }
+                        }
+                        else if (puedeEditar)
                         {
                             <a asp-controller="Tutores" asp-action="Details" asp-route-id="@Model.TutorId">@Model.Tutor?.NombreCompleto</a>
                             <div class="small text-body-secondary">@Model.Tutor?.Parentesco · @Model.Tutor?.Telefono</div>

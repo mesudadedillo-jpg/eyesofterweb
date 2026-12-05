@@ -84,8 +84,8 @@ namespace EyesofterWeb.Data
                 var hoy = DateTime.Today;
                 var campana = new Campana { Nombre = "Campaña de prueba", CicloEscolar = $"{hoy.Year}-{hoy.Year + 1}", FechaInicio = hoy.AddDays(-30), PlantelId = escuela.Id };
                 db.Campanas.Add(campana);
-                hijo = new Alumno { Matricula = MatriculaHijo, Nombre = "Alumno", Apellidos = "De Prueba", FechaNacimiento = new DateTime(2016, 4, 10), Nivel = NivelEducativo.Primaria, Grado = 4, Grupo = "A", TutorId = tutor.Id, PlantelId = escuela.Id };
-                var hija = new Alumno { Matricula = MatriculaHija, Nombre = "Alumna", Apellidos = "De Prueba", FechaNacimiento = new DateTime(2018, 9, 3), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "B", TutorId = tutor.Id, PlantelId = escuela.Id };
+                hijo = new Alumno { Matricula = MatriculaHijo, Curp = Validation.Curp.ParaPrueba("Alumno", "De Prueba", new DateTime(2016, 4, 10)), Nombre = "Alumno", Apellidos = "De Prueba", FechaNacimiento = new DateTime(2016, 4, 10), Nivel = NivelEducativo.Primaria, Grado = 4, Grupo = "A", TutorId = tutor.Id, PlantelId = escuela.Id };
+                var hija = new Alumno { Matricula = MatriculaHija, Curp = Validation.Curp.ParaPrueba("Alumna", "De Prueba", new DateTime(2018, 9, 3)), Nombre = "Alumna", Apellidos = "De Prueba", FechaNacimiento = new DateTime(2018, 9, 3), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "B", TutorId = tutor.Id, PlantelId = escuela.Id };
                 db.Alumnos.AddRange(hijo, hija);
                 await db.SaveChangesAsync();
 
@@ -337,7 +337,7 @@ namespace EyesofterWeb.Data
         {
             var alumno = new Alumno
             {
-                Matricula = matricula, Nombre = nombre, Apellidos = apellidos, FechaNacimiento = nacimiento,
+                Matricula = matricula, Curp = Validation.Curp.ParaPrueba(nombre, apellidos, nacimiento), Nombre = nombre, Apellidos = apellidos, FechaNacimiento = nacimiento,
                 Nivel = nivel, Grado = grado, Grupo = grupo, TutorId = tutor.Id, PlantelId = escuela.Id
             };
             db.Alumnos.Add(alumno);
@@ -373,7 +373,7 @@ namespace EyesofterWeb.Data
         {
             var alumno = new Alumno
             {
-                Matricula = matricula, Nombre = nombre, Apellidos = apellidos, FechaNacimiento = nacimiento,
+                Matricula = matricula, Curp = Validation.Curp.ParaPrueba(nombre, apellidos, nacimiento), Nombre = nombre, Apellidos = apellidos, FechaNacimiento = nacimiento,
                 Nivel = nivel, Grado = grado, Grupo = grupo, TutorId = tutor.Id, PlantelId = escuela.Id
             };
             db.Alumnos.Add(alumno);

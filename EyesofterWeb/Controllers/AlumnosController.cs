@@ -34,7 +34,7 @@ namespace EyesofterWeb.Controllers
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                consulta = consulta.Where(a => a.Nombre.Contains(buscar) || a.Apellidos.Contains(buscar) || a.Matricula.Contains(buscar));
+                consulta = consulta.Where(a => a.Nombre.Contains(buscar) || a.Apellidos.Contains(buscar) || a.Matricula.Contains(buscar) || (a.Curp != null && a.Curp.Contains(buscar.Trim().ToUpper())));
             }
             if (nivel.HasValue)
             {
@@ -92,6 +92,8 @@ namespace EyesofterWeb.Controllers
         {
             var a = await _context.Alumnos.FirstOrDefaultAsync(x => x.Id == id);
             if (a is null) return NotFound();
+            if (activar && a.TutorId is null)
+                return VolverAFicha(id, $"{a.Nombre} aún no tiene tutor: asígnale uno primero.", "");
             await _acceso.CambiarConCuentaTutorAsync(a, activar, "escuela");
             return VolverAFicha(id, null, activar
                 ? $"Listo. Cuando su tutor inicie sesión podrá elegir «Entrar como {a.Nombre}»."
@@ -136,7 +138,7 @@ namespace EyesofterWeb.Controllers
             var plantel = await _escuelas.PorDefectoAsync();
             if (plantel is null) return View("~/Views/Home/SinEscuela.cshtml");
 
-            var alumno = new Alumno { TutorId = tutorId ?? 0, PlantelId = plantel.Value };
+            var alumno = new Alumno { TutorId = tutorId, PlantelId = plantel.Value };
             // "Alumno nuevo en este grupo": se llena escuela, nivel, grado y letra desde el grupo.
             if (grupoId is int gid && await _context.GruposEscolares.FirstOrDefaultAsync(g => g.Id == gid && g.Activo) is { } grupo)
             {
@@ -152,7 +154,7 @@ namespace EyesofterWeb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roles.AdminOEnfermeria)]
-        public async Task<IActionResult> Create([Bind("Matricula,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,TutorId,PlantelId,GrupoEscolarId")] Alumno alumno)
+        public async Task<IActionResult> Create([Bind("Matricula,Curp,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,TutorId,PlantelId,GrupoEscolarId")] Alumno alumno)
         {
             await ValidarReglasAsync(alumno);
             if (!ModelState.IsValid)
@@ -163,9 +165,13 @@ namespace EyesofterWeb.Controllers
                 return View(alumno);
             }
 
+            if (string.IsNullOrWhiteSpace(alumno.Matricula))
+                alumno.Matricula = await Matriculas.GenerarAsync(_context, alumno.PlantelId, alumno.Curp);
             _context.Add(alumno);
             await _context.SaveChangesAsync();
-            TempData["Exito"] = $"Alumno {alumno.NombreCompleto} registrado.";
+            TempData["Exito"] = alumno.TutorId is null
+                ? $"Alumno {alumno.NombreCompleto} registrado sin tutor. Asígnalo cuando lo sepas."
+                : $"Alumno {alumno.NombreCompleto} registrado.";
             return RedirectToAction(nameof(Details), new { id = alumno.Id });
         }
 
@@ -187,7 +193,7 @@ namespace EyesofterWeb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roles.AdminOEnfermeria)]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Matricula,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,TutorId,PlantelId,GrupoEscolarId,Egresado")] Alumno alumno)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Matricula,Curp,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,TutorId,PlantelId,GrupoEscolarId,Egresado")] Alumno alumno)
         {
             if (id != alumno.Id) return NotFound();
             // El alumno debe existir en las escuelas visibles: no se edita "a ciegas" un id de otra escuela.
@@ -202,6 +208,8 @@ namespace EyesofterWeb.Controllers
                 return View(alumno);
             }
 
+            if (string.IsNullOrWhiteSpace(alumno.Matricula))
+                alumno.Matricula = await Matriculas.GenerarAsync(_context, alumno.PlantelId, alumno.Curp);
             try
             {
                 _context.Update(alumno);
@@ -255,6 +263,14 @@ namespace EyesofterWeb.Controllers
 
         private async Task ValidarReglasAsync(Alumno alumno)
         {
+            alumno.Matricula = (alumno.Matricula ?? "").Trim().ToUpperInvariant();
+            // Vacía = se genera al guardar (el "obligatorio" implícito del tipo string no aplica).
+            if (alumno.Matricula.Length == 0) ModelState.Remove(nameof(Alumno.Matricula));
+            // Una CURP = una persona, en cualquier escuela.
+            alumno.Curp = Validation.Curp.Normalizar(alumno.Curp) is { Length: > 0 } c ? c : null;
+            if (alumno.Curp is not null &&
+                await _context.Alumnos.IgnoreQueryFilters().AnyAsync(a => a.Curp == alumno.Curp && a.Id != alumno.Id))
+                ModelState.AddModelError(nameof(Alumno.Curp), "Ya hay un alumno registrado con esa CURP.");
             if (!await _escuelas.PuedeUsarAsync(alumno.PlantelId))
             {
                 ModelState.AddModelError(nameof(Alumno.PlantelId), "Elige una de tus escuelas.");
@@ -266,15 +282,9 @@ namespace EyesofterWeb.Controllers
                 ModelState.AddModelError(nameof(Alumno.Matricula), "Ya existe un alumno con esa matrícula en esta escuela.");
             }
 
-            if (alumno.TutorId <= 0)
-            {
-                // Si el enlace de modelo ya marcó el campo vacío, no se repite el mensaje.
-                if (ModelState.GetFieldValidationState(nameof(Alumno.TutorId)) != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
-                {
-                    ModelState.AddModelError(nameof(Alumno.TutorId), "Selecciona un tutor.");
-                }
-            }
-            else if (!await _context.Tutores.AnyAsync(t => t.Id == alumno.TutorId))
+            // El tutor es opcional: si aún no se sabe, se asigna después desde la ficha del alumno.
+            if (alumno.TutorId is <= 0) alumno.TutorId = null;
+            if (alumno.TutorId is int tid && !await _context.Tutores.AnyAsync(t => t.Id == tid))
             {
                 ModelState.AddModelError(nameof(Alumno.TutorId), "El tutor seleccionado no existe.");
             }

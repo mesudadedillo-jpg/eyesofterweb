@@ -85,6 +85,13 @@ namespace EyesofterWeb.Models
         [StringLength(100, MinimumLength = 2, ErrorMessage = "Los apellidos deben tener entre {2} y {1} caracteres.")]
         public string Apellidos { get; set; } = string.Empty;
 
+        /// <summary>CURP del alumno: la misma regla que en el portal y el escritorio.</summary>
+        [Required(ErrorMessage = "La CURP es obligatoria.")]
+        [EyesofterWeb.Validation.Curp]
+        [StringLength(18)]
+        [Display(Name = "CURP")]
+        public string? Curp { get; set; }
+
         [DataType(DataType.Date)]
         [Display(Name = "Fecha de nacimiento")]
         public DateTime FechaNacimiento { get; set; }

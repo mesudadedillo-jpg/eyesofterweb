@@ -19,8 +19,14 @@
         }
     }
     <div class="col-md-4">
-        <label asp-for="Matricula" class="form-label requerido"></label>
-        <input asp-for="Matricula" class="form-control campo-mayusculas" placeholder="Ej. PRI2026010" />
+        <label asp-for="Curp" class="form-label requerido"></label>
+        <input asp-for="Curp" class="form-control campo-mayusculas" maxlength="18" autocomplete="off" placeholder="18 caracteres" data-curp-fecha="#FechaNacimiento" />
+        <span asp-validation-for="Curp" class="text-danger small"></span>
+        <div class="form-text">Al escribirla se llena la fecha de nacimiento.</div>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Matricula" class="form-label"></label>
+        <input asp-for="Matricula" class="form-control campo-mayusculas" placeholder="Vacía = se genera sola" data-val="false" />
         <span asp-validation-for="Matricula" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
@@ -73,12 +79,12 @@
         <span asp-validation-for="Grupo" class="text-danger small"></span>
     </div>
     <div class="col-md-8">
-        <label asp-for="TutorId" class="form-label requerido"></label>
+        <label asp-for="TutorId" class="form-label"></label>
         <select asp-for="TutorId" asp-items="ViewBag.TutorId" class="form-select">
-            <option value="">-- Selecciona un tutor --</option>
+            <option value="">-- Aún sin tutor (se asigna después) --</option>
         </select>
         <span asp-validation-for="TutorId" class="text-danger small"></span>
-        <div class="form-text">¿No aparece? <a asp-controller="Tutores" asp-action="Create" target="_blank">Registra al tutor</a> y recarga.</div>
+        <div class="form-text">Si todavía no sabes quién es su tutor, déjalo así: basta con CURP, nombre y fecha de nacimiento. Después lo asignas desde la ficha del alumno («Asignar tutor»).</div>
     </div>
     <div class="col-md-4 d-flex align-items-end">
         <div class="form-check form-switch mb-2">

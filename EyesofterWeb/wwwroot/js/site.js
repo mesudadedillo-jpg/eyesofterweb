@@ -100,3 +100,18 @@ document.addEventListener('input', function (e) {
         el.classList.toggle('d-none', texto !== '' && el.textContent.toLowerCase().indexOf(texto) === -1);
     });
 });
+
+// CURP → fecha de nacimiento: <input data-curp-fecha="#idDeLaFecha">. La CURP trae AAMMDD y el
+// carácter 17 dice el siglo (dígito = 1900, letra = 2000). Misma regla que Validation/Curp.cs.
+document.addEventListener('input', function (e) {
+    var campo = e.target;
+    if (!campo.matches || !campo.matches('[data-curp-fecha]')) return;
+    var c = campo.value.trim().toUpperCase();
+    if (c.length < 17) return;
+    var m = /^[A-Z]{4}(\d{2})(\d{2})(\d{2})[HMX][A-Z]{5}([A-Z\d])/.exec(c);
+    var fecha = document.querySelector(campo.dataset.curpFecha);
+    if (!m || !fecha) return;
+    var anio = (/\d/.test(m[4]) ? 1900 : 2000) + parseInt(m[1], 10);
+    var valor = anio + '-' + m[2] + '-' + m[3];
+    if (!isNaN(Date.parse(valor))) fecha.value = valor;
+});

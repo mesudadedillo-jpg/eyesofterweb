@@ -49,25 +49,43 @@ namespace EyesofterWeb.Controllers
             return View(tutor);
         }
 
-        // GET: Tutores/Create
-        public async Task<IActionResult> Create()
+        // GET: Tutores/Create[?alumnoId=5] — con alumnoId, el tutor nuevo queda asignado a ese alumno.
+        public async Task<IActionResult> Create(int? alumnoId)
         {
             var plantel = await _escuelas.PorDefectoAsync();
             if (plantel is null) return View("~/Views/Home/SinEscuela.cshtml");
-            ViewData["PlantelId"] = await _escuelas.ListaAsync(plantel);
-            return View(new Tutor { PlantelId = plantel.Value });
+            var alumno = alumnoId is int aid ? await _context.Alumnos.AsNoTracking().FirstOrDefaultAsync(a => a.Id == aid) : null;
+            ViewBag.Alumno = alumno;
+            var inicial = alumno?.PlantelId ?? plantel.Value;
+            ViewData["PlantelId"] = await _escuelas.ListaAsync(inicial);
+            // Se proponen los apellidos del alumno (casi siempre coinciden con uno de los del tutor).
+            return View(new Tutor { PlantelId = inicial, Apellidos = alumno?.Apellidos ?? "" });
         }
 
         // POST: Tutores/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Nombre,Apellidos,Telefono,Correo,Parentesco,PlantelId")] Tutor tutor)
+        public async Task<IActionResult> Create([Bind("Nombre,Apellidos,Telefono,Correo,Parentesco,PlantelId")] Tutor tutor, int? alumnoId)
         {
+            var alumno = alumnoId is int aid ? await _context.Alumnos.FirstOrDefaultAsync(a => a.Id == aid) : null;
             if (!await _escuelas.PuedeUsarAsync(tutor.PlantelId)) ModelState.AddModelError(nameof(Tutor.PlantelId), "Elige una de tus escuelas.");
-            if (!ModelState.IsValid) { ViewData["PlantelId"] = await _escuelas.ListaAsync(tutor.PlantelId); return View(tutor); }
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Alumno = alumno;
+                ViewData["PlantelId"] = await _escuelas.ListaAsync(tutor.PlantelId);
+                return View(tutor);
+            }
 
             _context.Add(tutor);
             await _context.SaveChangesAsync();
+            if (alumno is not null && alumno.TutorId is null)
+            {
+                // "Asignar tutor" desde la ficha del alumno que se registró sin tutor.
+                alumno.TutorId = tutor.Id;
+                await _context.SaveChangesAsync();
+                TempData["Exito"] = $"Tutor {tutor.NombreCompleto} registrado y asignado a {alumno.NombreCompleto}.";
+                return RedirectToAction("Details", "Alumnos", new { id = alumno.Id });
+            }
             TempData["Exito"] = $"Tutor {tutor.NombreCompleto} registrado.";
             return RedirectToAction(nameof(Index));
         }

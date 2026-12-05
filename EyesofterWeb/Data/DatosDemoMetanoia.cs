@@ -1,3 +1,4 @@
+using EyesofterWeb.Validation;
 using System.Text.Json;
 using EyesofterWeb.Models;
 using EyesofterWeb.Servicios;
@@ -167,6 +168,7 @@ namespace EyesofterWeb.Data
                 if (parejas.Any(p => p.Menor == menor || p.Mayor == menor || p.Menor == mayor || p.Mayor == mayor)) continue;
                 parejas.Add((menor, mayor));
             }
+            var curpsUsadas = (await db.Alumnos.IgnoreQueryFilters().Where(x => x.Curp != null).Select(x => x.Curp!).ToListAsync()).ToHashSet();
             var familiaDeHermanos = new Dictionary<int, (Tutor Tutor, string Apellido1, string Apellido2, List<Alumno> Hijos)>();
 
             for (var gi = 0; gi < plan.Count; gi++)
@@ -205,6 +207,14 @@ namespace EyesofterWeb.Data
                         UsaLentes = rnd.NextDouble() < 0.08,
                         Tutor = familia.Tutor, PlantelId = escuela.Id, GrupoEscolar = grupo
                     };
+                    // CURP con formato y dígito verificador correctos (no es de una persona real). La homoclave
+                    // cambia si dos alumnos coinciden, como hace RENAPO.
+                    var homoclaves = alumno.FechaNacimiento.Year < 2000 ? "0123456789" : "ABCDEFGHIJKLMNPQRSTUVWXYZ";
+                    foreach (var h in homoclaves)
+                    {
+                        var curp = Curp.Generar(nombreAlumno, familia.Apellido1, familia.Apellido2, alumno.FechaNacimiento, nina ? 'M' : 'H', "HG", h);
+                        if (curpsUsadas.Add(curp)) { alumno.Curp = curp; break; }
+                    }
                     familia.Hijos.Add(alumno);
                     alumnos.Add(alumno);
                     db.Alumnos.Add(alumno);
@@ -290,7 +300,7 @@ namespace EyesofterWeb.Data
                 tamizajes++;
 
                 // Aviso del resultado al tutor (ya entregado: no vuelve a salir por push ni correo).
-                usuarioDeTutor.TryGetValue(a.TutorId, out var usuarioTutor);
+                usuarioDeTutor.TryGetValue(a.TutorId ?? 0, out var usuarioTutor);
                 Caso? caso = null;
                 if (semaforo != Semaforo.Verde)
                 {

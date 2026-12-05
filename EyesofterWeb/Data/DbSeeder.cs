@@ -164,11 +164,11 @@ namespace EyesofterWeb.Data
 
             var alumnos = new List<Alumno>
             {
-                new() { Matricula = "PRI2026001", Nombre = "Sofía", Apellidos = "López Ramírez", FechaNacimiento = new DateTime(2018, 3, 14), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "A", TutorId = tutores[0].Id },
-                new() { Matricula = "PRI2026002", Nombre = "Diego", Apellidos = "López Ramírez", FechaNacimiento = new DateTime(2016, 9, 2), Nivel = NivelEducativo.Primaria, Grado = 4, Grupo = "B", UsaLentes = true, TutorId = tutores[0].Id },
-                new() { Matricula = "PRI2026003", Nombre = "Camila", Apellidos = "Ortiz Luna", FechaNacimiento = new DateTime(2017, 5, 9), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "A", TutorId = tutores[2].Id },
-                new() { Matricula = "SEC2026001", Nombre = "Valeria", Apellidos = "García Torres", FechaNacimiento = new DateTime(2012, 6, 21), Nivel = NivelEducativo.Secundaria, Grado = 2, Grupo = "A", TutorId = tutores[1].Id },
-                new() { Matricula = "SEC2026002", Nombre = "Mateo", Apellidos = "Martínez Cruz", FechaNacimiento = new DateTime(2013, 1, 30), Nivel = NivelEducativo.Secundaria, Grado = 1, Grupo = "C", TutorId = tutores[2].Id }
+                new() { Matricula = "PRI2026001", Curp = Validation.Curp.ParaPrueba("Sofía", "López Ramírez", new DateTime(2018, 3, 14)), Nombre = "Sofía", Apellidos = "López Ramírez", FechaNacimiento = new DateTime(2018, 3, 14), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "A", TutorId = tutores[0].Id },
+                new() { Matricula = "PRI2026002", Curp = Validation.Curp.ParaPrueba("Diego", "López Ramírez", new DateTime(2016, 9, 2)), Nombre = "Diego", Apellidos = "López Ramírez", FechaNacimiento = new DateTime(2016, 9, 2), Nivel = NivelEducativo.Primaria, Grado = 4, Grupo = "B", UsaLentes = true, TutorId = tutores[0].Id },
+                new() { Matricula = "PRI2026003", Curp = Validation.Curp.ParaPrueba("Camila", "Ortiz Luna", new DateTime(2017, 5, 9)), Nombre = "Camila", Apellidos = "Ortiz Luna", FechaNacimiento = new DateTime(2017, 5, 9), Nivel = NivelEducativo.Primaria, Grado = 2, Grupo = "A", TutorId = tutores[2].Id },
+                new() { Matricula = "SEC2026001", Curp = Validation.Curp.ParaPrueba("Valeria", "García Torres", new DateTime(2012, 6, 21)), Nombre = "Valeria", Apellidos = "García Torres", FechaNacimiento = new DateTime(2012, 6, 21), Nivel = NivelEducativo.Secundaria, Grado = 2, Grupo = "A", TutorId = tutores[1].Id },
+                new() { Matricula = "SEC2026002", Curp = Validation.Curp.ParaPrueba("Mateo", "Martínez Cruz", new DateTime(2013, 1, 30)), Nombre = "Mateo", Apellidos = "Martínez Cruz", FechaNacimiento = new DateTime(2013, 1, 30), Nivel = NivelEducativo.Secundaria, Grado = 1, Grupo = "C", TutorId = tutores[2].Id }
             };
             db.Alumnos.AddRange(alumnos);
             await db.SaveChangesAsync();
@@ -242,7 +242,7 @@ namespace EyesofterWeb.Data
             db.Campanas.Add(new Campana { Nombre = "Campaña de otoño", CicloEscolar = actual.CicloEscolar, FechaInicio = hoy.AddDays(-30), PlantelId = otra.Id });
             await db.SaveChangesAsync();
             // Misma matrícula que un alumno de METANOIA: es válido, la matrícula es única por escuela.
-            db.Alumnos.Add(new Alumno { Matricula = "SEC2026001", Nombre = "Andrés", Apellidos = "Vargas Díaz", FechaNacimiento = new DateTime(2012, 2, 11), Nivel = NivelEducativo.Secundaria, Grado = 2, Grupo = "B", TutorId = tutorOtra.Id, PlantelId = otra.Id });
+            db.Alumnos.Add(new Alumno { Matricula = "SEC2026001", Curp = Validation.Curp.ParaPrueba("Andrés", "Vargas Díaz", new DateTime(2012, 2, 11)), Nombre = "Andrés", Apellidos = "Vargas Díaz", FechaNacimiento = new DateTime(2012, 2, 11), Nivel = NivelEducativo.Secundaria, Grado = 2, Grupo = "B", TutorId = tutorOtra.Id, PlantelId = otra.Id });
             db.Convenios.Add(new Convenio { PlantelId = 1, ClinicaId = clinicas[0].Id, Descuento = 20, Beneficio = "Examen de la vista sin costo y 20 % de descuento en armazones para alumnos de METANOIA.", Activo = true });
             await db.SaveChangesAsync();
             await CrearUsuarioAsync(userManager, logger, "enfermeria2@eyesofter.mx", "Jorge Salas (Enfermería, Secundaria Técnica 5)", PasswordDemo, Roles.Enfermeria,

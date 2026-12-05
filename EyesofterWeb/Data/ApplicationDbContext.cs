@@ -138,6 +138,7 @@ namespace EyesofterWeb.Data
             // Alumno que un tutor dio de alta en la app; espera la aprobación de Dirección.
             builder.Entity<SolicitudAlumno>(e =>
             {
+                e.Property(s => s.Curp).IsRequired(false);
                 e.ToTable("solicitudes_alumno");
                 // La bandeja de Dirección busca "pendientes de mis escuelas".
                 e.HasIndex(s => new { s.PlantelId, s.Estado });
@@ -176,6 +177,11 @@ namespace EyesofterWeb.Data
                 e.HasIndex(a => new { a.PlantelId, a.Matricula }).IsUnique();
                 e.HasIndex(a => a.Matricula);
                 e.HasIndex(a => new { a.Nivel, a.Grado, a.Grupo });
+                // Una CURP = una persona: no puede repetirse en ninguna escuela.
+                // La CURP es obligatoria en los formularios, pero los alumnos dados de alta antes no la
+                // tienen: la columna admite null y el índice único solo cuenta las que sí están.
+                e.Property(a => a.Curp).IsRequired(false);
+                e.HasIndex(a => a.Curp).IsUnique().HasFilter("curp is not null");
                 e.Property(a => a.Nivel).HasConversion<string>().HasMaxLength(20);
                 e.Property(a => a.FechaNacimiento).HasColumnType("date");
 

@@ -66,7 +66,7 @@ namespace EyesofterWeb.Controllers
             // Se propone un alumno con lo que escribió el tutor; Dirección agrega la matrícula.
             var alumno = new Alumno
             {
-                Nombre = s.Nombre, Apellidos = s.Apellidos, FechaNacimiento = s.FechaNacimiento,
+                Curp = s.Curp, Nombre = s.Nombre, Apellidos = s.Apellidos, FechaNacimiento = s.FechaNacimiento,
                 Nivel = s.Nivel, Grado = s.Grado, Grupo = s.Grupo, UsaLentes = s.UsaLentes,
                 TutorId = s.TutorId, PlantelId = s.PlantelId
             };
@@ -78,7 +78,7 @@ namespace EyesofterWeb.Controllers
         // POST: SolicitudesAlumno/Aprobar/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Aprobar(int id, [Bind("Matricula,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,GrupoEscolarId")] Alumno alumno)
+        public async Task<IActionResult> Aprobar(int id, [Bind("Matricula,Curp,Nombre,Apellidos,FechaNacimiento,Nivel,Grado,Grupo,UsaLentes,GrupoEscolarId")] Alumno alumno)
         {
             var s = await BuscarAsync(id);
             if (s is null) return NotFound();
@@ -92,10 +92,12 @@ namespace EyesofterWeb.Controllers
             alumno.TutorId = s.TutorId;
             alumno.PlantelId = s.PlantelId;
             alumno.Matricula = (alumno.Matricula ?? "").Trim().ToUpperInvariant();
+            alumno.Curp = Validation.Curp.Normalizar(alumno.Curp);
             // Se valida otra vez el alumno ya completo (con tutor, escuela y la matrícula en
             // mayúsculas): Data Annotations del modelo + reglas de varios campos (edad, grado).
             ModelState.Clear();
             TryValidateModel(alumno);
+            if (alumno.Matricula.Length == 0) ModelState.Remove(nameof(Alumno.Matricula));
             await ValidarReglasAsync(alumno);
             if (!ModelState.IsValid)
             {
@@ -117,6 +119,9 @@ namespace EyesofterWeb.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // Sin matrícula escrita: se genera una (la escuela puede cambiarla después).
+            if (string.IsNullOrWhiteSpace(alumno.Matricula))
+                alumno.Matricula = await Matriculas.GenerarAsync(_db, alumno.PlantelId, alumno.Curp);
             _db.Alumnos.Add(alumno);
             await _db.SaveChangesAsync();
             await _db.SolicitudesAlumno.Where(x => x.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.AlumnoId, alumno.Id));
@@ -190,6 +195,11 @@ namespace EyesofterWeb.Controllers
         /// <summary>Mismas reglas que AlumnosController: matrícula única en la escuela y grupo de esa escuela.</summary>
         private async Task ValidarReglasAsync(Alumno alumno)
         {
+            // Una CURP = una persona, en cualquier escuela.
+            alumno.Curp = Validation.Curp.Normalizar(alumno.Curp) is { Length: > 0 } c ? c : null;
+            if (alumno.Curp is not null &&
+                await _db.Alumnos.IgnoreQueryFilters().AnyAsync(a => a.Curp == alumno.Curp && a.Id != alumno.Id))
+                ModelState.AddModelError(nameof(Alumno.Curp), "Ya hay un alumno registrado con esa CURP.");
             // Obligatoria y su formato ya los revisan las Data Annotations de Alumno.
             // Sin filtro para no chocar con el índice único (la matrícula es única dentro de la escuela).
             if (!string.IsNullOrWhiteSpace(alumno.Matricula) &&
