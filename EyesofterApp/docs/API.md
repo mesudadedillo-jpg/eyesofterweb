@@ -27,7 +27,7 @@
 - **La misma llave de cifrado** (`EYESOFTER_CLAVE_DATOS`, AES-256-GCM) para los datos sensibles (C-RC-04).
 - **La misma bandeja de notificaciones.** Lo que crea el portal o el servidor queda en la tabla
   `notificaciones` con `pendiente_envio = true`; el servidor Ktor la entrega por push o correo en
-  segundos (bandeja de salida). Así solo Ktor habla con Firebase y Resend.
+  segundos (bandeja de salida). Así solo Ktor habla con Firebase y el proveedor de correo (Brevo o Resend).
 - Los cambios de estado se ven en el otro lado **al instante** (misma base; C-RC-02 pide < 5 s).
 
 ## Dónde vive cada lado del contrato
@@ -61,7 +61,7 @@ En producción solo HTTPS (TLS 1.2+, lo pone Railway; C-RC-03). La app de releas
 
 | Quién | Cómo | Rutas |
 |---|---|---|
-| Nadie | — | `GET /`, `GET /salud`, `POST /api/login`, `GET /opticas/cercanas`, `GET /api/clinicas`, `POST /api/reportes` |
+| Nadie | — | `GET /`, `GET /salud`, `POST /api/login`, `POST /api/login/google`, `GET /opticas/cercanas`, `GET /api/clinicas`, `POST /api/reportes` |
 | La app (con sesión) | `Authorization: Bearer <token>` con el `token` del login | Todo lo demás bajo `/api/` |
 | Nadie (vinculación) | — | `POST /api/escritorio/vinculaciones`, `POST /api/escritorio/vinculaciones/estado`, `GET/POST /escritorio/vincular` (página web); con sesión de Dirección/Enfermería: `POST /api/escritorio/vinculaciones/sesion` |
 | Equipo de escritorio vinculado | `Authorization: Bearer <token del equipo>` (§13). **No** sirve el token de la app, ni el del equipo en las rutas de la app | Resto de `/api/escritorio/...` |
@@ -119,7 +119,7 @@ pases, citas, comprobantes, avisos) pertenece a la **escuela del alumno** (`alum
 - `db`: la base respondió en menos de 2 s. Si no, `status` es `"degradado"` (sigue siendo **200**
   para que Railway no reinicie el servicio en bucle mientras la base arranca).
 - `version`: commit desplegado en Railway (`dev` en local).
-- `push` / `correo`: si están configurados Firebase y Resend. `escritorio`: siempre `true` (la vinculación de equipos ya no depende de una clave).
+- `push` / `correo`: si están configurados Firebase y el correo (Brevo o Resend). `escritorio`: siempre `true` (la vinculación de equipos ya no depende de una clave).
 - `pendientesEnvio`: notificaciones esperando entrega. Si crece y no baja, algo falla con push/correo.
 - Railway la usa como *healthcheck* (`railway.json`).
 
@@ -129,8 +129,8 @@ pases, citas, comprobantes, avisos) pertenece a la **escuela del alumno** (`alum
 { "username": "tutor@eyesofter.mx", "password": "Eyesofter123!" }
 ```
 
-`username` es el **correo** de la cuenta (también acepta el nombre de usuario de Identity).
-No distingue mayúsculas.
+`username` es el **correo** de la cuenta o, para un alumno con cuenta propia, su **usuario** (p. ej.
+`ximena.olvera27`; a un menor nunca se le pide correo ni teléfono). No distingue mayúsculas.
 
 | Código | Cuándo | Cuerpo |
 |---|---|---|
@@ -141,7 +141,7 @@ No distingue mayúsculas.
 | 429 | 3.er intento fallido seguido, o cuenta aún bloqueada (C-RFNN-01) | `{"error": "Cuenta bloqueada por intentos fallidos. Intenta de nuevo en 15 min."}` |
 | 401 | La cuenta tiene **verificación en dos pasos** y falta el código | `{"error": "Escribe el código de 6 dígitos…", "codigo": "REQUIERE_2FA"}` |
 | 401 | El código de dos pasos no es correcto (cuenta como intento fallido) | `{"error": "El código no es correcto…", "codigo": "CODIGO_2FA_INVALIDO"}` |
-| 403 | Dirección o Enfermería **sin** verificación en dos pasos (obligatoria con `EXIGIR_2FA_PERSONAL`) | `{"error": "…activa primero la verificación en dos pasos en el portal…", "codigo": "ACTIVAR_2FA"}` |
+| 403 | Dirección **sin** verificación en dos pasos (obligatoria con `EXIGIR_2FA_PERSONAL`) | `{"error": "…activa primero la verificación en dos pasos en el portal…", "codigo": "ACTIVAR_2FA"}` |
 
 **Verificación en dos pasos (TOTP):** se activa en el portal (menú de la cuenta). Desde ese momento el
 login lleva `"codigo": "123456"` con el código de la app autenticadora (Google/Microsoft Authenticator…).
@@ -168,10 +168,41 @@ código sirve en los dos. **Es obligatoria para Dirección y Enfermería**; opci
 - La contraseña se verifica contra el hash PBKDF2-HMAC-SHA512 de Identity (C-RC-05).
 - **¿Olvidaste tu contraseña?** (C-RFNN-02): pantalla propia de la app con código al correo o SMS (§3.1).
 - `requiereConsentimiento: true` → antes de cualquier otra cosa, mostrar el aviso de privacidad (§4).
+- `perfiles` (solo tutores): hijos que **entran con la cuenta del tutor** (`[{"alumnoId","nombre","grado"}]`).
+  Si no está vacío, la app pregunta **"¿Quién va a entrar?"** (el tutor o uno de esos hijos; ver §3.2).
+- `perfilAlumno: true` → la sesión es la de un hijo que entró con la cuenta de su tutor.
+
+### 3.2 Alumnos sin correo: perfil en la cuenta del tutor o cuenta propia 🔒
+
+Mismas reglas que el portal (`Servicios/AccesoAlumnos.cs`). Cada alumno entra de una de tres formas:
+
+| Forma | Cómo entra | `accesoApp` en el escritorio |
+|---|---|---|
+| No entra | Su tutor ve todo desde su cuenta | `NINGUNO` |
+| Con la cuenta del tutor (`alumnos.acceso_con_cuenta_tutor`) | Mismo correo y contraseña; al entrar elige "Entrar como {nombre}" | `CUENTA_TUTOR` |
+| Cuenta propia | Usuario y contraseña **sin correo** que crea el tutor o la escuela | `CUENTA_PROPIA` |
+
+**`POST /api/login/perfil`** (con la sesión del tutor) `{"alumnoId": 3}` → **200** `LoginResponseDto` con un token
+nuevo cuyo rol es `ALUMNO` y `perfilAlumno: true`: solo ve los resultados de ese hijo, su bandeja está vacía y no
+registra dispositivos. `{"alumnoId": null}` devuelve la sesión del tutor. **403** `PERFIL_NO_PERMITIDO` si el alumno no
+es suyo o no comparte su cuenta (o si ya es una sesión de alumno: para volver al tutor hay que cerrar sesión). Si el
+tutor deja de compartir, el token del perfil deja de servir (401). Queda en la bitácora (`ENTRAR_COMO_ALUMNO`).
+
+**Acceso de mis hijos** (solo tutores, **403** `SOLO_TUTOR`; un alumno que no es suyo → **404**):
+
+| Ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /api/hijos/acceso` | — | `[{"alumnoId","nombre","grado","conCuentaTutor","usuarioPropio","sugerencia"}]` |
+| `PUT /api/hijos/{id}/acceso` | `{"conCuentaTutor": true}` | 200 `AccesoHijoDto` |
+| `POST /api/hijos/{id}/cuenta` | `{"usuario": "sofia.lopez10", "password": "…"}` | 200 `AccesoHijoDto`; **400** `{"error"}` si el usuario no cumple `^[a-z0-9][a-z0-9._-]{3,29}$`, está ocupado, la contraseña es débil o ya tiene cuenta |
+| `POST /api/hijos/{id}/cuenta/password` | `{"password": "…"}` | 200 (cierra sus sesiones); **400** si no tiene cuenta propia |
+| `DELETE /api/hijos/{id}/cuenta` | — | 200 `AccesoHijoDto`; sus resultados se conservan |
+
+`sugerencia` es un usuario libre del estilo `nombre.apellido` + 2 números que la app puede proponer.
 
 ### 3.1 "¿Olvidaste tu contraseña?" — sin sesión (C-RFNN-02)
 
-Código de 6 dígitos al **correo** (Resend, gratis) o, si el servidor tiene Twilio configurado, por **SMS**
+Código de 6 dígitos al **correo** (Brevo o Resend, gratis) o, si el servidor tiene Twilio configurado, por **SMS**
 al celular. Las reglas y la tabla (`codigos_recuperacion`) son las MISMAS del portal: un código pedido
 en la app sirve en `{URL_PORTAL}/Cuenta/IngresarCodigo` y al revés.
 
@@ -209,6 +240,24 @@ manda nada y hay que usar el correo. Sin SMS configurado, a quien escribe su cel
 - Al cambiarla se renueva el `security_stamp`: **se cierran las sesiones abiertas** en la app y en el portal,
   y se quita el bloqueo por intentos fallidos.
 - **No quita la verificación en dos pasos**: el personal sigue necesitando su app autenticadora para entrar.
+
+### 3.1 `POST /api/login/google` (Iniciar sesión con Google)
+
+La app Android y el escritorio obtienen de Google un **ID token** (JWT firmado por Google) y lo mandan aquí:
+
+```json
+{ "idToken": "eyJhbGciOiJSUzI1NiIs...", "codigo": "123456" }
+```
+
+- El servidor revisa firma, emisor, vencimiento y que el token sea para uno de los IDs de
+  cliente de `GOOGLE_CLIENT_IDS` (separados por coma: el de la web, que también usa Android,
+  y el del escritorio). Sin esa variable responde **503** `GOOGLE_NO_CONFIGURADO`.
+- Mismas reglas que el portal y la MISMA tabla `asp_net_user_logins` (proveedor `Google`):
+  la primera vez vincula por correo verificado, después reconoce por `sub`; no crea cuentas.
+- Respuestas: **200** igual que `/api/login`; **401** `GOOGLE_TOKEN_INVALIDO`;
+  **403** `GOOGLE_SIN_CUENTA`, `GOOGLE_CORREO_NO_VERIFICADO`, `GOOGLE_SIN_CORREO`,
+  `GOOGLE_CUENTA_DESACTIVADA`, `GOOGLE_OTRA_CUENTA_GOOGLE`, `GOOGLE_DE_OTRA_CUENTA`;
+  y los mismos 401/403/429 de `/api/login` (`REQUIERE_2FA`, bloqueo, etc.).
 
 ## 4. Aviso de privacidad (C-RC-08, C-RS-07) 🔒
 
@@ -302,7 +351,7 @@ La app navega a `datos.ruta` al tocarla (M-RC-02) y la marca como leída.
 
 1. Quien la crea (escritorio, portal o la propia API) la guarda en la bandeja con `pendiente_envio = true`.
 2. El **despachador** de Ktor revisa la bandeja cada `DESPACHO_SEGUNDOS` (3 s) y la entrega en orden:
-   **push** (FCM HTTP v1, Android e iOS) → si no llega (sin permiso, sin app, token vencido) **correo** (Resend).
+   **push** (FCM HTTP v1, Android e iOS) → si no llega (sin permiso, sin app, token vencido) **correo** (Brevo o Resend).
 3. Cada intento queda en `entregas_notificacion` (el portal y `/seguimiento` muestran por dónde llegó).
 4. Si no hay canales configurados, la notificación queda solo en la bandeja: la app la muestra al iniciar sesión.
 
@@ -492,8 +541,25 @@ creciente; como el folio es idempotente, reenviar nunca duplica. Si sigue fallan
 ### `GET /api/escritorio/alumnos?q=`
 
 **Búsqueda**, no listado: `q` obligatorio de al menos 3 caracteres (si no, **400**); `%` y `_` se buscan
-literalmente. Devuelve como máximo 20: `[{"matricula","nombre","apellidos","nivel","grado","grupo"}]`.
+literalmente. Devuelve como máximo 20: `[{"matricula","nombre","apellidos","nivel","grado","grupo",
+"fechaNacimiento","usaLentes","tutorNombre","tutorTelefono","tutorCorreo","tutorParentesco","ultimoTamizaje",
+"ultimoSemaforo","casoAbierto"}]`. Los datos del alumno y del tutor sirven para que el escritorio llene el registro
+sin volver a capturarlos; `casoAbierto` (`Abierto`/`EnSeguimiento`, o `null`) indica que aún no lo atiende un especialista.
 Cada búsqueda queda en la bitácora con la cuenta que vinculó el equipo (`BUSCAR_ALUMNOS`).
+
+### `GET /api/escritorio/grupos`
+
+Grupos de las escuelas de quien vinculó el equipo: `[{"nivel","grado","grupo","alumnos","evaluados"}]`, donde
+`evaluados` cuenta a los alumnos con tamizaje desde el inicio del ciclo escolar (1 de agosto).
+
+### `GET /api/escritorio/grupo?nivel=&grado=&grupo=`
+
+Lista de **un** grupo (máx. 80, mismo formato que la búsqueda) para la jornada de tamizaje en la escuela: el
+escritorio pasa a los alumnos uno por uno. Faltan parámetros → **400**. Un grupo de otra escuela devuelve `[]`.
+Queda en la bitácora (`VER_GRUPO`).
+
+La búsqueda y la lista del grupo agregan `accesoApp` (`CUENTA_PROPIA`, `CUENTA_TUTOR` o `NINGUNO`, ver §3.2) para
+que Enfermería sepa cómo entra cada alumno a la app.
 
 ---
 
@@ -522,8 +588,10 @@ Si cambias una, cámbiala en los dos (`eyesofterweb/Servicios/Expedientes.cs` y 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-05 (b) | **Alumnos sin correo.** Login con correo **o usuario**. `UserDto` agrega `perfiles` y `perfilAlumno`. Nuevas `POST /api/login/perfil` y `/api/hijos/*` (§3.2). El escritorio recibe `accesoApp`. La sesión de un hijo no tiene bandeja ni registra dispositivos. |
 | 2026-12-05 | **Escritorio: vinculación con la sesión.** Nueva `POST /api/escritorio/vinculaciones/sesion`: el personal que ya inició sesión en el escritorio lo conecta a su escuela sin abrir el navegador. |
-| 2026-11-30 | **El pase médico del tutor se reemplaza por el QR del especialista.** El especialista genera un código en el portal (`/Pases`, tabla `solicitudes_resultados`, vence en 15 min, un solo uso). El QR lleva `{URL_PORTAL}/Pases/Compartir?codigo=…`; la app lo escanea (Android, Google Code Scanner) y abre esa página del portal, donde el tutor elige a su alumno y acepta compartir. **Sin rutas nuevas en Ktor.** La app ya no llama a `GET /api/tamizajes/{id}/pase.png` ni muestra `caso.pase` (los campos siguen en el DTO). **Pendiente en el servidor Ktor:** `POST /api/tamizajes/{id}/destino` debería dejar de crear pases y cambiar el `mensaje` ("Muestra este pase…"); mientras tanto la app muestra su propio mensaje. |
+| 2026-12-02 | **Registro de tutores desde la app** (siempre con el rol Tutor). Nuevas sin sesión: `GET /api/registro/planteles`, `POST /api/registro`, `/api/registro/verificar` y `/api/registro/reenviar` (código de 6 dígitos al correo, 15 min, 1 por minuto y 5 por hora). Login: **403** `CORREO_POR_VERIFICAR` si la contraseña es correcta y falta confirmar el correo. Con sesión de tutor: `GET`/`POST /api/solicitudes-alumno` (máx. 10 pendientes, **429** `DEMASIADAS_SOLICITUDES`); Dirección las aprueba en el portal. Detalle completo: `eyesofterweb/docs/REGISTRO_TUTORES.md`. |
+| 2026-11-24 | **Dos pasos solo obligatorio para Dirección** (`ACTIVAR_2FA` ya no aplica a Enfermería; para los demás roles es opcional). **Escritorio:** la búsqueda de alumnos trae fecha de nacimiento, tutor y estado del seguimiento (campos opcionales, compatibles con escritorios anteriores); nuevas `GET /api/escritorio/grupos` y `GET /api/escritorio/grupo` para la jornada por grupo. |
 | 2026-11-21 (c) | **Seguridad.** `LoginRequestDto` agrega `codigo` (verificación en dos pasos); nuevos `REQUIERE_2FA`, `CODIGO_2FA_INVALIDO` (401) y `ACTIVAR_2FA` (403). La página de vinculación del escritorio pide el código. Token del personal: 12 h. Cabecera HSTS. |
 | 2026-11-21 (b) | **Varias escuelas.** El personal solo ve lo de sus escuelas (`usuario_planteles`; `administrador_global` ve todas); lo de otra escuela es 404. Alertas a la Enfermería de la escuela del alumno. Avisos y seguimiento por escuela. Reportes de fallas al administrador global. El escritorio trabaja con las escuelas de quien lo vinculó; matrícula única por escuela y nuevo **409** `MATRICULA_AMBIGUA`. Vinculaciones en la base. **Convenios:** `convenio` en `Optica`, `ClinicaDto` (con sesión de tutor) y `PaseDto`. |
 | 2026-11-21 | **Escritorio: adiós a `ESCRITORIO_API_KEY`.** Cada equipo se vincula en el navegador con una cuenta de Dirección o Enfermería (`/api/escritorio/vinculaciones`, `/escritorio/vincular`) y usa `Authorization: Bearer <token del equipo>`. `GET /api/escritorio/alumnos` exige `q` de 3+ caracteres, devuelve máx. 20 y ya no trae `usaLentes`. Nueva `GET /api/escritorio/equipo`. La bitácora registra quién envía y quién busca. |
