@@ -202,8 +202,10 @@ directorio de clínicas con la leyenda "(ficticia)".
 Con `DEMO_METANOIA_PASSWORD`, el portal llena **una sola vez** la escuela cuyo nombre contiene "METANOIA"
 con datos inventados pero realistas, para mostrar el sistema mientras la escuela está de vacaciones:
 
-- Un solo grupo (A) por grado: primaria de 1.° a 6.° con 12 a 16 alumnos al azar, secundaria de 1.° a 3.° con 6 cada uno (≈100 alumnos), con hermanos.
-- Un tutor por familia (≈75), todos con cuenta de Tutor y aviso de privacidad aceptado; los alumnos de secundaria con cuenta de Alumno.
+- Un solo grupo (A) por grado: primaria de 1.° a 6.° con 12 a 16 alumnos al azar, secundaria de 1.° a 3.° con 6 cada uno (≈100 alumnos).
+- Cada alumno tiene su propio tutor, salvo **3 familias con dos hijos** (mismos apellidos, de 2 a 4 grados de diferencia y 20 meses o más de edad). Fechas de nacimiento según el corte de la SEP (31 de diciembre).
+- Teléfonos con ladas de la región y correos con formas variadas (apodo, iniciales, año), sin repetirse.
+- Todos los tutores tienen cuenta y aviso de privacidad aceptado; los alumnos de secundaria con cuenta de Alumno.
 - Campañas de otoño 2026 (≈90 % evaluado: 71 % verde, 19 % amarillo, 10 % rojo) y primavera 2026.
 - Casos en todas las etapas: abiertos, con pase y cita solicitada o confirmada, con receta por revisar o rechazada, y cerrados con atención.
 - Notificaciones de resultado para los tutores y avisos de citas y comprobantes para Enfermería, marcadas como **ya enviadas**: nunca se manda un correo, push ni SMS.
@@ -214,7 +216,7 @@ Las cuentas usan el correo base con `+mtn.` (con `micorreo@gmail.com`):
 |---|---|
 | Enfermería (solo METANOIA) | `micorreo+mtn.enfermeria@gmail.com` |
 | Dirección (solo METANOIA) | `micorreo+mtn.direccion@gmail.com` |
-| Tutores | `micorreo+mtn.<nombre>.<apellido>.<nnn>@gmail.com` (aparecen en *Usuarios*) |
+| Tutores | `micorreo+mtn.<alias variado>@gmail.com`, p. ej. `micorreo+mtn.lupita.olvera87@gmail.com` (búscalos en *Usuarios* con `mtn.`) |
 | Alumnos de secundaria | `micorreo+mtn.alumno.<matrícula>@gmail.com` |
 
 Las matrículas empiezan con `MT26`. Usa las ópticas y especialistas que ya existen (las de convenio primero).

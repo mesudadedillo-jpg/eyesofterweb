@@ -36,13 +36,16 @@ namespace EyesofterWeb.Data
         /// <summary>Alumnos por grupo de secundaria (los de primaria van de 12 a 16, al azar).</summary>
         public const int AlumnosPorGrupoSecundaria = 6;
 
+        /// <summary>Familias con dos hijos en la escuela; el resto de los alumnos tiene su propio tutor.</summary>
+        public const int HermanosPares = 3;
+
         public sealed record Resumen(int Tutores, int Alumnos, int Tamizajes, int Casos, int Citas, int Comprobantes, int Cuentas);
 
         private static readonly string[] NombresNina = { "Ximena", "Valentina", "Regina", "Sofía", "Camila", "Renata", "Fernanda", "Natalia", "Mariana", "Daniela", "Isabella", "Victoria", "Andrea", "Paola", "Lucía", "Ana Paula", "Valeria", "Romina", "Itzel", "Montserrat", "Abril", "Jimena", "Emilia", "Alejandra", "Guadalupe", "Citlali", "Danna", "Arantza" };
         private static readonly string[] NombresNino = { "Santiago", "Mateo", "Sebastián", "Leonardo", "Emiliano", "Diego", "Miguel Ángel", "Daniel", "Alexander", "Iker", "Gael", "Jesús", "Tadeo", "Carlos", "Ángel", "José Luis", "Ricardo", "Fernando", "Rodrigo", "Josué", "Axel", "Iván", "Kevin", "Uriel", "Aarón", "Luis Ángel", "Joaquín", "Bruno" };
         private static readonly string[] NombresMama = { "María", "Guadalupe", "Verónica", "Adriana", "Claudia", "Gabriela", "Patricia", "Leticia", "Rocío", "Alejandra", "Karina", "Norma", "Laura", "Elizabeth", "Araceli", "Silvia", "Miriam", "Yesenia", "Lorena", "Diana" };
         private static readonly string[] NombresPapa = { "José", "Juan Carlos", "Alejandro", "Francisco", "Jorge", "Roberto", "Eduardo", "Ricardo", "Martín", "Arturo", "Raúl", "Óscar", "Fernando", "Héctor", "Javier", "Sergio" };
-        private static readonly string[] Apellidos = { "Hernández", "García", "Martínez", "López", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Gutiérrez", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Castillo", "Romero", "Islas", "Escamilla", "Olvera", "Cabrera", "Téllez", "Lira", "Trejo", "Zúñiga", "Vargas", "Cortés", "Monroy" };
+        private static readonly string[] Apellidos = { "Hernández", "García", "Martínez", "López", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Gutiérrez", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Castillo", "Romero", "Islas", "Escamilla", "Olvera", "Cabrera", "Téllez", "Lira", "Trejo", "Zúñiga", "Vargas", "Cortés", "Monroy", "Ángeles", "Baños", "Copca", "Godínez", "Ugalde", "Badillo", "Pacheco", "Rangel", "Serrano", "Villegas", "Ochoa", "Mejía", "Salinas", "Ávila", "Barrera", "Chávez", "Navarro", "Bautista", "Arteaga", "Meneses", "Oropeza", "Quezada", "Solís", "Tovar" };
         private static readonly string[] Docentes = { "Mtra. Rosa Elena Islas", "Mtro. Julio César Ortiz", "Mtra. Beatriz Monroy", "Mtra. Carmen Téllez", "Mtro. Alfredo Lira", "Mtra. Yolanda Escamilla", "Mtra. Irma Cabrera", "Mtro. Hugo Trejo", "Mtra. Sandra Olvera", "Mtra. Liliana Zúñiga", "Mtro. Pablo Cortés", "Mtra. Gloria Aguilar" };
         private static readonly string[] ObsAmarillo = { "Se acerca al cuaderno para leer.", "Refiere dolor de cabeza al final de clases.", "Entrecierra los ojos al leer el pizarrón.", "Lagrimeo y frotamiento de ojos durante la prueba.", "Lectura lenta en las últimas líneas de la tabla.", "La docente reporta que copia con errores del pizarrón." };
         private static readonly string[] ObsRojo = { "No distingue las letras de la segunda línea a 3 m.", "Desvía el ojo izquierdo al fijar la mirada.", "Inclina la cabeza para ver; la familia reporta caídas frecuentes.", "Usa lentes rotos desde hace meses; no ve el pizarrón desde la primera fila.", "Dificultad marcada en ambos ojos; se cansa rápido al leer." };
@@ -122,53 +125,81 @@ namespace EyesofterWeb.Data
             await db.SaveChangesAsync();
 
             // ---------- Familias y alumnos ----------
+            // Cada alumno tiene su propio tutor, salvo HermanosPares familias con dos hijos
+            // en grados separados por 2 a 4 años (mismos apellidos, edades coherentes).
             var familias = new List<(Tutor Tutor, string Apellido1, string Apellido2, List<Alumno> Hijos)>();
             var alumnos = new List<Alumno>();
             var secuencia = 1;
+            var combinaciones = new HashSet<string>();
+            var telefonos = new HashSet<string>();
+            var alias = new HashSet<string>();
+
             Tutor NuevaFamilia(out string ap1, out string ap2)
             {
-                ap1 = Apellidos[rnd.Next(Apellidos.Length)];
-                do ap2 = Apellidos[rnd.Next(Apellidos.Length)]; while (ap2 == ap1);
+                // Apellidos que no se repitan entre familias: dos alumnos con los mismos apellidos parecerían hermanos.
+                do
+                {
+                    ap1 = Apellidos[rnd.Next(Apellidos.Length)];
+                    do ap2 = Apellidos[rnd.Next(Apellidos.Length)]; while (ap2 == ap1);
+                } while (!combinaciones.Add(ap1 + "|" + ap2));
                 var mama = rnd.NextDouble() < 0.72;
                 var nombre = mama ? NombresMama[rnd.Next(NombresMama.Length)] : NombresPapa[rnd.Next(NombresPapa.Length)];
                 // Apellidos del tutor: el primero es el del alumno (papá) o el segundo (mamá).
                 var apTutor = mama ? $"{ap2} {Apellidos[rnd.Next(Apellidos.Length)]}" : $"{ap1} {Apellidos[rnd.Next(Apellidos.Length)]}";
                 var parentesco = rnd.NextDouble() < 0.06 ? "Abuela" : mama ? "Madre" : "Padre";
-                var n = familias.Count + 1;
-                var t = new Tutor
+                if (parentesco == "Abuela") nombre = NombresMama[rnd.Next(NombresMama.Length)];
+                return new Tutor
                 {
                     Nombre = nombre, Apellidos = apTutor, Parentesco = parentesco, PlantelId = escuela.Id,
-                    Telefono = $"77500{n:00000}",
-                    Correo = Correo(correoBase, $"mtn.{Slug(nombre.Split(' ')[0])}.{Slug(apTutor.Split(' ')[0])}.{n:000}")
+                    Telefono = TelefonoAleatorio(rnd, telefonos),
+                    Correo = Correo(correoBase, "mtn." + AliasAleatorio(rnd, alias, nombre, apTutor))
                 };
-                return t;
             }
 
-            foreach (var g in plan)
+            // Parejas de hermanos: (grupo del menor, grupo del mayor), seis grupos distintos.
+            var parejas = new List<(int Menor, int Mayor)>();
+            while (parejas.Count < HermanosPares)
             {
+                var menor = rnd.Next(0, plan.Count - 2);
+                var mayor = menor + rnd.Next(2, 5);
+                if (mayor >= plan.Count) continue;
+                if (parejas.Any(p => p.Menor == menor || p.Mayor == menor || p.Menor == mayor || p.Mayor == mayor)) continue;
+                parejas.Add((menor, mayor));
+            }
+            var familiaDeHermanos = new Dictionary<int, (Tutor Tutor, string Apellido1, string Apellido2, List<Alumno> Hijos)>();
+
+            for (var gi = 0; gi < plan.Count; gi++)
+            {
+                var g = plan[gi];
                 var grupo = grupos.First(x => x.Nivel == g.Nivel && x.Grado == g.Grado && x.Letra == g.Letra);
                 var cupo = g.Nivel == NivelEducativo.Primaria ? rnd.Next(12, 17) : AlumnosPorGrupoSecundaria;
+                var pareja = parejas.FindIndex(p => p.Menor == gi || p.Mayor == gi);
+                var lugarHermano = pareja >= 0 ? rnd.Next(cupo) : -1;
                 for (var i = 0; i < cupo; i++)
                 {
-                    // ~1 de cada 5 alumnos es hermano de alguien ya inscrito.
                     (Tutor Tutor, string Apellido1, string Apellido2, List<Alumno> Hijos) familia;
-                    if (familias.Count > 5 && rnd.NextDouble() < 0.2)
-                        familia = familias[rnd.Next(familias.Count)];
+                    if (i == lugarHermano && parejas[pareja].Mayor == gi)
+                        familia = familiaDeHermanos[pareja];
                     else
                     {
                         var t = NuevaFamilia(out var a1, out var a2);
                         db.Tutores.Add(t);
                         familia = (t, a1, a2, new List<Alumno>());
                         familias.Add(familia);
+                        if (i == lugarHermano) familiaDeHermanos[pareja] = familia;
                     }
                     var nina = rnd.NextDouble() < 0.5;
+                    string nombreAlumno;
+                    do nombreAlumno = nina ? NombresNina[rnd.Next(NombresNina.Length)] : NombresNino[rnd.Next(NombresNino.Length)];
+                    while (familia.Hijos.Any(h => h.Nombre == nombreAlumno));
                     var anioNac = g.Nivel == NivelEducativo.Primaria ? (cicloInicio + 1) - 6 - g.Grado : (cicloInicio + 1) - 12 - g.Grado;
                     var alumno = new Alumno
                     {
                         Matricula = $"{PrefijoMatricula}{secuencia++:0000}",
-                        Nombre = nina ? NombresNina[rnd.Next(NombresNina.Length)] : NombresNino[rnd.Next(NombresNino.Length)],
+                        Nombre = nombreAlumno,
                         Apellidos = $"{familia.Apellido1} {familia.Apellido2}",
-                        FechaNacimiento = new DateTime(anioNac, 9, 1).AddDays(rnd.Next(0, 365)),
+                        // Corte de la SEP: cumple los años del grado a más tardar el 31 de diciembre del ciclo.
+                        FechaNacimiento = NacimientoConHermanos(rnd, anioNac, familia.Hijos),
                         Nivel = g.Nivel, Grado = g.Grado, Grupo = g.Letra,
                         UsaLentes = rnd.NextDouble() < 0.08,
                         Tutor = familia.Tutor, PlantelId = escuela.Id, GrupoEscolar = grupo
@@ -478,6 +509,66 @@ namespace EyesofterWeb.Data
 
         private static EventoCaso Evento(Caso caso, TipoEvento tipo, DateTime fecha, string descripcion, string registradoPor) =>
             new() { CasoId = caso.Id, Tipo = tipo, Fecha = fecha, Descripcion = descripcion, RegistradoPor = registradoPor };
+
+        private static readonly string[] Ladas = { "771", "772", "773", "774", "775", "776", "778", "779", "761", "759", "55", "56" };
+        private static readonly Dictionary<string, string[]> Apodos = new()
+        {
+            ["Guadalupe"] = new[] { "lupita", "lupe" }, ["Verónica"] = new[] { "vero" }, ["Gabriela"] = new[] { "gaby", "gabs" },
+            ["Patricia"] = new[] { "paty", "pati" }, ["Leticia"] = new[] { "lety" }, ["Rocío"] = new[] { "chio" },
+            ["Alejandra"] = new[] { "ale", "alex" }, ["Elizabeth"] = new[] { "eli", "liz" }, ["Yesenia"] = new[] { "yese" },
+            ["Francisco"] = new[] { "paco", "pancho" }, ["José"] = new[] { "pepe" }, ["Eduardo"] = new[] { "lalo" },
+            ["Roberto"] = new[] { "beto" }, ["Alejandro"] = new[] { "alex", "ale" }, ["Javier"] = new[] { "javi" }, ["Sergio"] = new[] { "checo" },
+        };
+
+        /// <summary>Fecha dentro del año de nacimiento, a 20 meses o más de sus hermanos.</summary>
+        private static DateTime NacimientoConHermanos(Random rnd, int anio, List<Alumno> hermanos)
+        {
+            DateTime f;
+            var intentos = 0;
+            do f = new DateTime(anio, 1, 1).AddDays(rnd.Next(0, 365));
+            while (++intentos < 200 && hermanos.Any(h => Math.Abs((h.FechaNacimiento - f).TotalDays) < 610));
+            return f;
+        }
+
+        /// <summary>Celular de 10 dígitos con lada de la región; no se repite entre tutores.</summary>
+        private static string TelefonoAleatorio(Random rnd, HashSet<string> usados)
+        {
+            string tel;
+            do
+            {
+                var lada = Ladas[rnd.Next(Ladas.Length)];
+                var resto = rnd.Next(1, 10).ToString();
+                while (lada.Length + resto.Length < 10) resto += rnd.Next(0, 10).ToString();
+                tel = lada + resto;
+            } while (!usados.Add(tel));
+            return tel;
+        }
+
+        /// <summary>Alias de correo con formas variadas (apodo, iniciales, año, guion bajo); no se repite.</summary>
+        private static string AliasAleatorio(Random rnd, HashSet<string> usados, string nombre, string apellidos)
+        {
+            var n = Slug(nombre.Split(' ')[0]);
+            if (Apodos.TryGetValue(nombre, out var apodos) && rnd.NextDouble() < 0.6) n = apodos[rnd.Next(apodos.Length)];
+            var aps = apellidos.Split(' ');
+            var a1 = Slug(aps[0]);
+            var a2 = aps.Length > 1 ? Slug(aps[1]) : "";
+            string alias;
+            do
+            {
+                var anio = rnd.Next(74, 100) is var y && rnd.NextDouble() < 0.8 ? y.ToString("00") : rnd.Next(0, 6).ToString("00");
+                alias = rnd.Next(7) switch
+                {
+                    0 => $"{n}.{a1}{anio}",
+                    1 => $"{n[0]}{a1}{(a2.Length > 0 ? a2[0] : 'x')}{rnd.Next(1, 100)}",
+                    2 => $"{a1}_{n}{rnd.Next(1, 32):00}",
+                    3 => $"{n}{a1[..Math.Min(3, a1.Length)]}{rnd.Next(100, 1000)}",
+                    4 => $"{n}_{a2}{anio}",
+                    5 => $"{n}.{a1[0]}.{a2}",
+                    _ => $"{a1}{a2[..Math.Min(2, a2.Length)]}.{n}{rnd.Next(1, 10)}",
+                };
+            } while (!usados.Add(alias));
+            return alias;
+        }
 
         public static string Correo(string correoBase, string alias)
         {
