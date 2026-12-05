@@ -3,6 +3,7 @@ package com.example.eyesofterapp.ui
 import com.example.eyesofterapp.data.cache.AlmacenLocal
 import com.example.eyesofterapp.data.cache.ComprobantePendiente
 import com.example.eyesofterapp.data.model.AvisoEntradaDto
+import com.example.eyesofterapp.data.model.AccesoHijoDto
 import com.example.eyesofterapp.data.model.BandejaDto
 import com.example.eyesofterapp.data.model.CitaEntradaDto
 import com.example.eyesofterapp.data.model.ClinicaDto
@@ -54,6 +55,8 @@ data class PanelUiState(
     /** Mensaje corto tras una acción ("Comprobante enviado"). Se borra con [PanelViewModel.mensajeVisto]. */
     val mensaje: String? = null,
     val enviando: Boolean = false,
+    /** Tutor: cómo entra cada hijo a la app (null = aún no se carga). */
+    val accesoHijos: List<AccesoHijoDto>? = null,
 ) {
     val tamizajeReciente: TamizajeDto? get() = tamizajes.firstOrNull()
     val comprobantesPendientes: Int get() = comprobantes.count { it.estado == "PENDIENTE" }
@@ -365,6 +368,63 @@ class PanelViewModel(
             when (val r = api.reportar(ReporteEntradaDto(tipo, mensaje.trim()))) {
                 is ResultadoRed.Exito -> {
                     _state.update { it.copy(enviando = false, mensaje = "Gracias. Dirección revisará tu reporte y te responderá por correo.") }
+                    alTerminar()
+                }
+                else -> _state.update { it.copy(enviando = false, mensaje = r.aMensajeUsuario()) }
+            }
+        }
+    }
+
+    // --- Acceso de mis hijos (tutor) ---
+
+    fun cargarAccesoHijos() {
+        if (rol != Role.CLIENTE) return
+        viewModelScope.launch { cargar(api.accesoHijos()) { s, lista -> s.copy(accesoHijos = lista) } }
+    }
+
+    private fun reemplazarHijo(nuevo: AccesoHijoDto) =
+        _state.update { s -> s.copy(accesoHijos = s.accesoHijos?.map { if (it.alumnoId == nuevo.alumnoId) nuevo else it }) }
+
+    private fun accionHijo(llamada: suspend () -> ResultadoRed<AccesoHijoDto>, aviso: (AccesoHijoDto) -> String, alTerminar: () -> Unit = {}) {
+        if (_state.value.enviando) return
+        viewModelScope.launch {
+            _state.update { it.copy(enviando = true) }
+            when (val r = llamada()) {
+                is ResultadoRed.Exito -> {
+                    reemplazarHijo(r.data)
+                    _state.update { it.copy(enviando = false, mensaje = aviso(r.data)) }
+                    alTerminar()
+                }
+                else -> _state.update { it.copy(enviando = false, mensaje = r.aMensajeUsuario()) }
+            }
+        }
+    }
+
+    private fun nombreCorto(h: AccesoHijoDto) = h.nombre.substringBefore(' ')
+
+    fun compartirCuentaConHijo(alumnoId: Int, activar: Boolean) = accionHijo(
+        { api.cambiarAccesoHijo(alumnoId, activar) },
+        { if (activar) "Listo. Al iniciar sesión podrás elegir entrar como ${nombreCorto(it)}." else "${nombreCorto(it)} ya no entra con tu cuenta." },
+    )
+
+    fun crearCuentaHijo(alumnoId: Int, usuario: String, password: String, alTerminar: () -> Unit) = accionHijo(
+        { api.crearCuentaHijo(alumnoId, usuario.trim().lowercase(), password) },
+        { "Cuenta creada. ${nombreCorto(it)} entra con el usuario ${it.usuarioPropio} y la contraseña que pusiste." },
+        alTerminar,
+    )
+
+    fun quitarCuentaHijo(alumnoId: Int) = accionHijo(
+        { api.quitarCuentaHijo(alumnoId) },
+        { "Se quitó la cuenta de ${nombreCorto(it)}. Sus resultados se conservan." },
+    )
+
+    fun passwordHijo(alumnoId: Int, password: String, alTerminar: () -> Unit) {
+        if (_state.value.enviando) return
+        viewModelScope.launch {
+            _state.update { it.copy(enviando = true) }
+            when (val r = api.passwordHijo(alumnoId, password)) {
+                is ResultadoRed.Exito -> {
+                    _state.update { it.copy(enviando = false, mensaje = "Contraseña cambiada. Ya puede entrar con la nueva.") }
                     alTerminar()
                 }
                 else -> _state.update { it.copy(enviando = false, mensaje = r.aMensajeUsuario()) }

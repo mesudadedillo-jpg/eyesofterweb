@@ -64,6 +64,15 @@ namespace EyesofterWeb.Models
         public int? GrupoEscolarId { get; set; }
         public GrupoEscolar? GrupoEscolar { get; set; }
 
+        /// <summary>
+        /// true = el alumno entra a la app y al portal con la cuenta de su tutor: al iniciar sesión,
+        /// el tutor elige "Entrar como tutor" o "Entrar como {alumno}". Es la opción para familias
+        /// que prefieren que el menor no tenga correo ni cuenta propia. Lo decide el tutor (Mis hijos)
+        /// o la escuela.
+        /// </summary>
+        [Display(Name = "Entra con la cuenta de su tutor")]
+        public bool AccesoConCuentaTutor { get; set; }
+
         /// <summary>true = terminó el último grado de su nivel y ya no está inscrito.</summary>
         [Display(Name = "Egresado")]
         public bool Egresado { get; set; }

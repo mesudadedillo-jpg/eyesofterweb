@@ -99,7 +99,7 @@ class AuthViewModel(
                     return@launch
                 }
                 is InvalidCredentialsException -> {
-                    _state.update { it.copy(isLoading = false, error = "Correo o contraseña incorrectos") }
+                    _state.update { it.copy(isLoading = false, error = "Correo (o usuario) o contraseña incorrectos") }
                     return@launch
                 }
                 is CorreoPorVerificarException -> {
@@ -126,7 +126,7 @@ class AuthViewModel(
                         _state.update { it.copy(pideCodigo = true) }
                         if (e.invalido || codigo != null) e.message else null
                     }
-                    is InvalidCredentialsException -> "Correo o contraseña incorrectos"
+                    is InvalidCredentialsException -> "Correo (o usuario) o contraseña incorrectos"
                     is CorreoPorVerificarException -> {
                         _state.update { it.copy(correoPorVerificar = username.trim()) }
                         null
@@ -147,8 +147,35 @@ class AuthViewModel(
     }
 
     private fun exito(sesion: com.example.eyesofterapp.domain.model.Session) {
+        if (sesion.user.perfiles.isNotEmpty()) {
+            // El tutor comparte su cuenta con uno o más hijos: primero se elige quién entra.
+            _state.update { it.copy(isLoading = false, error = null, pideCodigo = false, eligiendoPerfil = sesion) }
+            return
+        }
+        entrar(sesion)
+    }
+
+    private fun entrar(sesion: com.example.eyesofterapp.domain.model.Session) {
         sesionGuardada?.guardar(sesion)
-        _state.update { it.copy(isLoading = false, session = sesion, error = null, pideCodigo = false) }
+        _state.update { it.copy(isLoading = false, session = sesion, error = null, pideCodigo = false, eligiendoPerfil = null) }
+    }
+
+    /** "¿Quién va a entrar?": null = el tutor; si no, el id del hijo (pide un token de alumno al servidor). */
+    fun elegirPerfil(alumnoId: Int?) {
+        val tutor = _state.value.eligiendoPerfil ?: return
+        if (alumnoId == null) return entrar(tutor)
+        if (_state.value.isLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            loginUseCase.entrarComo(tutor.token, alumnoId)
+                .onSuccess(::entrar)
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message) } }
+        }
+    }
+
+    /** Volver al login sin entrar. */
+    fun cancelarPerfil() {
+        _state.value = AuthUiState()
     }
 
     /** La pantalla "Confirma tu correo" ya se abrió (o el tutor regresó al login). */

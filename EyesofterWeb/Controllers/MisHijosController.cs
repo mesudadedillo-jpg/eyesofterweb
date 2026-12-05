@@ -23,10 +23,12 @@ namespace EyesofterWeb.Controllers
         private readonly Notificador _notificador;
         private readonly Auditoria _auditoria;
         private readonly Documentos _documentos;
+        private readonly AccesoAlumnos _acceso;
 
         public MisHijosController(ApplicationDbContext db, UserManager<ApplicationUser> usuarios, Expedientes expedientes,
-            Notificador notificador, Auditoria auditoria, Documentos documentos)
+            Notificador notificador, Auditoria auditoria, Documentos documentos, AccesoAlumnos acceso)
         {
+            _acceso = acceso;
             _db = db;
             _usuarios = usuarios;
             _expedientes = expedientes;
@@ -46,7 +48,77 @@ namespace EyesofterWeb.Controllers
                 .Include(a => a.Casos)
                 .OrderBy(a => a.Nombre).ToListAsync();
             ViewBag.SinVinculo = tutorId is null;
+            ViewBag.Accesos = await _acceso.EstadosAsync(alumnos.Select(a => a.Id));
+            var sugerencias = new Dictionary<int, string>();
+            foreach (var a in alumnos) sugerencias[a.Id] = await _acceso.SugerirUsuarioAsync(a);
+            ViewBag.Sugerencias = sugerencias;
             return View(alumnos);
+        }
+
+        // ---------- Cómo entra cada hijo a la app (sin pedirle correo ni teléfono) ----------
+
+        /// <summary>El alumno solo si es hijo del tutor de la sesión; si no, deja constancia y devuelve null.</summary>
+        private async Task<Alumno?> HijoPropioAsync(int alumnoId)
+        {
+            var tutorId = await TutorIdAsync();
+            var a = await _db.Alumnos.FirstOrDefaultAsync(x => x.Id == alumnoId);
+            if (a is null) return null;
+            if (tutorId is null || a.TutorId != tutorId)
+            {
+                await _auditoria.DenegadoAsync("Alumno", alumnoId, "Un tutor intentó cambiar el acceso de un alumno que no está a su cargo.");
+                return null;
+            }
+            return a;
+        }
+
+        private IActionResult VolverAlHijo(int id, string? error, string exito)
+        {
+            if (error is null) TempData["Exito"] = exito; else TempData["Error"] = error;
+            return Redirect(Url.Action(nameof(Index))! + "#acceso-" + id);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConCuentaTutor(int id, bool activar)
+        {
+            var a = await HijoPropioAsync(id);
+            if (a is null) return NotFound();
+            await _acceso.CambiarConCuentaTutorAsync(a, activar, "tutor");
+            return VolverAlHijo(id, null, activar
+                ? $"Listo. Al iniciar sesión podrás elegir «Entrar como {a.Nombre}»."
+                : $"{a.Nombre} ya no entra con tu cuenta.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("acceso")]
+        public async Task<IActionResult> CuentaAlumno(int id, string? usuario, string? password)
+        {
+            var a = await HijoPropioAsync(id);
+            if (a is null) return NotFound();
+            var error = await _acceso.CrearCuentaPropiaAsync(a, usuario, password, "tutor");
+            return VolverAlHijo(id, error, $"Cuenta creada. {a.Nombre} entra con el usuario «{usuario?.Trim().ToLowerInvariant()}» y la contraseña que pusiste.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("acceso")]
+        public async Task<IActionResult> PasswordAlumno(int id, string? password)
+        {
+            var a = await HijoPropioAsync(id);
+            if (a is null) return NotFound();
+            var error = await _acceso.CambiarPasswordAsync(a, password, "tutor");
+            return VolverAlHijo(id, error, $"Listo. {a.Nombre} ya puede entrar con la contraseña nueva.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarCuentaAlumno(int id)
+        {
+            var a = await HijoPropioAsync(id);
+            if (a is null) return NotFound();
+            var error = await _acceso.QuitarCuentaPropiaAsync(a, "tutor");
+            return VolverAlHijo(id, error, $"Se quitó la cuenta propia de {a.Nombre}. Sus resultados se conservan.");
         }
 
         /// <summary>Carga el tamizaje solo si es de un hijo del tutor; si no, deja constancia y devuelve null.</summary>

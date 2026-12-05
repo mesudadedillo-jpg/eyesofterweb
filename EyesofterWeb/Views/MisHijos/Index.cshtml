@@ -1,5 +1,11 @@
 @model List<Alumno>
-@{ ViewData["Title"] = "Mis hijos"; }
+@{
+    ViewData["Title"] = "Mis hijos";
+    var accesos = (Dictionary<int, EyesofterWeb.Servicios.AccesoAlumnos.Estado>)ViewBag.Accesos;
+    var sugerencias = (Dictionary<int, string>)ViewBag.Sugerencias;
+    var sinAcceso = new EyesofterWeb.Servicios.AccesoAlumnos.Estado(false, null, null);
+    var controlador = "MisHijos";
+}
 <h1 class="h3">Mis hijos</h1>
 @if ((bool)ViewBag.SinVinculo)
 {
@@ -32,6 +38,7 @@
                             <a asp-action="Reporte" asp-route-id="@t.Id" class="d-block small mt-2">Revisión anterior del @t.Fecha.ToString("dd/MM/yyyy") (@TextosSemaforo.Titulo(t.Semaforo))</a>
                         }
                     }
+                    <partial name="_AccesoAlumno" model="(a, accesos.GetValueOrDefault(a.Id) ?? sinAcceso, controlador, sugerencias[a.Id], true)" />
                 </div>
             </div>
         </div>

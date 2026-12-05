@@ -23,6 +23,8 @@ sealed interface Screen {
     data object Reportar : Screen
     /** Tutor: dar de alta a sus alumnos y ver en qué va cada solicitud. */
     data object MisAlumnos : Screen
+    /** Tutor: cómo entra cada hijo a la app (con su cuenta o una propia, sin correo). */
+    data object AccesoHijos : Screen
 }
 
 /** Convierte datos.ruta de una notificación en la pantalla a la que lleva (M-RC-02). */

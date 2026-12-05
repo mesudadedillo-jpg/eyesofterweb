@@ -14,4 +14,7 @@ class LoginUseCase(private val repository: AuthRepository) {
 
     /** Con la cuenta de Google del teléfono. */
     suspend fun conGoogle(idToken: String, codigo: String? = null): Result<Session> = repository.loginGoogle(idToken, codigo)
+
+    /** El tutor entra como uno de sus hijos que comparten su cuenta. */
+    suspend fun entrarComo(tokenTutor: String, alumnoId: Int): Result<Session> = repository.entrarComo(tokenTutor, alumnoId)
 }

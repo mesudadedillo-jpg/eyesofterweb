@@ -13,6 +13,8 @@ namespace EyesofterWeb.Data
     ///     ADMIN_CORREO): es quien da de alta escuelas.
     ///  4. Con CUENTAS_PRUEBA_PASSWORD: una cuenta de prueba por rol en una escuela ficticia aparte
     ///     (ver <see cref="CuentasPrueba"/>). La contraseña la decide quien despliega; no está en el código.
+    ///  4b. Con DEMO_METANOIA_PASSWORD: datos de demostración en METANOIA (<see cref="DatosDemoMetanoia"/>);
+    ///      DEMO_METANOIA_BORRAR=true los quita.
     ///  5. SOLO en desarrollo (o con SEMBRAR_DEMO=true): usuarios y datos ficticios de ejemplo.
     ///     En producción NO se crean cuentas con contraseñas conocidas.
     /// </summary>
@@ -98,6 +100,19 @@ namespace EyesofterWeb.Data
                     logger.LogWarning("CUENTAS_PRUEBA_PASSWORD está definida pero falta CUENTAS_PRUEBA_CORREO (o ADMIN_CORREO): no se crearon las cuentas de prueba.");
                 else
                     await CuentasPrueba.AsegurarAsync(db, userManager, logger, correoBase, clavePrueba);
+            }
+
+            // Datos de DEMOSTRACIÓN en la escuela METANOIA (ver DatosDemoMetanoia). Borrar gana.
+            if (string.Equals(config["DEMO_METANOIA_BORRAR"], "true", StringComparison.OrdinalIgnoreCase))
+                await DatosDemoMetanoia.BorrarAsync(db, userManager, logger);
+            else if (!string.IsNullOrWhiteSpace(config["DEMO_METANOIA_PASSWORD"]))
+            {
+                var correoDemo = config["DEMO_METANOIA_CORREO"] ?? config["CUENTAS_PRUEBA_CORREO"] ?? config["ADMIN_CORREO"];
+                if (string.IsNullOrWhiteSpace(correoDemo) || !correoDemo.Contains('@'))
+                    logger.LogWarning("DEMO_METANOIA_PASSWORD está definida pero falta DEMO_METANOIA_CORREO (o CUENTAS_PRUEBA_CORREO / ADMIN_CORREO).");
+                else
+                    await DatosDemoMetanoia.AsegurarAsync(db, userManager, logger, correoDemo, config["DEMO_METANOIA_PASSWORD"]!,
+                        config["Eyesofter:VersionAvisoPrivacidad"] ?? "2026-11");
             }
         }
 

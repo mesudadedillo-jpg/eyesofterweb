@@ -1,5 +1,6 @@
 package com.example.eyesofterapp.data.model
 
+import com.example.eyesofterapp.domain.model.PerfilHijo
 import com.example.eyesofterapp.domain.model.Role
 import com.example.eyesofterapp.domain.model.Session
 import com.example.eyesofterapp.domain.model.User
@@ -30,7 +31,35 @@ data class UserDto(
     val role: String,
     val id: String = "",
     val requiereConsentimiento: Boolean = false,
+    /** Hijos que entran con la cuenta del tutor (§3.2): si hay, se pregunta "¿Quién va a entrar?". */
+    val perfiles: List<PerfilDto> = emptyList(),
+    /** La sesión es la de un hijo que entró con la cuenta de su tutor. */
+    val perfilAlumno: Boolean = false,
 )
+
+@Serializable
+data class PerfilDto(val alumnoId: Int, val nombre: String, val grado: String = "")
+
+/** POST /api/login/perfil: null = el tutor. */
+@Serializable
+data class PerfilEntradaDto(val alumnoId: Int?)
+
+/** GET /api/hijos/acceso: cómo entra cada hijo a la app (sin correo nunca). */
+@Serializable
+data class AccesoHijoDto(
+    val alumnoId: Int,
+    val nombre: String,
+    val grado: String = "",
+    val conCuentaTutor: Boolean = false,
+    val usuarioPropio: String? = null,
+    val sugerencia: String = "",
+)
+
+@Serializable
+data class CambiarAccesoHijoDto(val conCuentaTutor: Boolean)
+
+@Serializable
+data class CuentaHijoDto(val usuario: String = "", val password: String)
 
 @Serializable
 data class LoginResponseDto(
@@ -47,6 +76,8 @@ fun LoginResponseDto.toDomain(): Session = Session(
         role = Role.fromString(user.role),
         id = user.id,
         requiereConsentimiento = user.requiereConsentimiento,
+        perfiles = user.perfiles.map { PerfilHijo(it.alumnoId, it.nombre, it.grado) },
+        perfilAlumno = user.perfilAlumno,
     )
 )
 

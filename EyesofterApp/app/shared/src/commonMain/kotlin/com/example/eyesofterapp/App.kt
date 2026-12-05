@@ -125,7 +125,9 @@ fun App(
                     val panel = panelActual
                     val usuario = state.session?.user
                     scope.launch {
-                        withTimeoutOrNull(3_000) { push?.token()?.let { panel?.olvidarPush(it) } }
+                        // El perfil de un hijo nunca registró el teléfono: no se toca el registro del tutor.
+                        if (usuario?.perfilAlumno != true)
+                            withTimeoutOrNull(3_000) { push?.token()?.let { panel?.olvidarPush(it) } }
                         usuario?.let { container.almacen.borrar(it.id.ifBlank { it.username }) }
                         authViewModel.logout()
                     }
@@ -139,8 +141,12 @@ fun App(
                 onRutaAtendida = onRutaAtendida,
                 alIniciarPanel = { panel ->
                     panelActual = panel
-                    if (push != null) scope.launch { push.token()?.let { panel.registrarPush(it, push.plataforma) } }
+                    // Un hijo que entró con la cuenta del tutor no registra el teléfono: los avisos son del tutor.
+                    if (push != null && state.session?.user?.perfilAlumno != true)
+                        scope.launch { push.token()?.let { panel.registrarPush(it, push.plataforma) } }
                 },
+                onElegirPerfil = authViewModel::elegirPerfil,
+                onCancelarPerfil = authViewModel::cancelarPerfil,
             )
             }
             }

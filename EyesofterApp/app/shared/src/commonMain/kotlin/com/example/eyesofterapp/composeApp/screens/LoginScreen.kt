@@ -180,7 +180,8 @@ fun LoginScreen(
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = { Text("Correo electrónico") },
+                label = { Text("Correo o usuario") },
+                supportingText = { Text("Los alumnos con cuenta propia escriben su usuario.") },
                 singleLine = true,
                 isError = state.error != null,
                 shape = EyesShapes.Boton,

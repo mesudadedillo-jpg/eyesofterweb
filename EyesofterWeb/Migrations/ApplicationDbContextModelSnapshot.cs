@@ -31,6 +31,10 @@ namespace EyesofterWeb.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AccesoConCuentaTutor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acceso_con_cuenta_tutor");
+
                     b.Property<string>("Apellidos")
                         .IsRequired()
                         .HasMaxLength(100)
