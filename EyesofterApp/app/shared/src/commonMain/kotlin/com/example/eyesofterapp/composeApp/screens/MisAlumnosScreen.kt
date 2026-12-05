@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -125,6 +126,16 @@ private fun FormularioAlumno(state: MisAlumnosUiState, onEditar: (FormAlumno) ->
 
     EyesTarjeta(Modifier.fillMaxWidth()) {
         Text("Dar de alta a un alumno", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = EyesColors.Marino)
+        OutlinedTextField(
+            value = f.curp,
+            // Solo letras y números, en mayúsculas (18 caracteres).
+            onValueChange = { onEditar(f.copy(curp = it.filter { c -> c.isLetterOrDigit() }.uppercase().take(18))) },
+            label = { Text("CURP del alumno") }, placeholder = { Text("18 letras y números") },
+            supportingText = { Text("Con ella se llena sola la fecha de nacimiento.") },
+            singleLine = true, shape = EyesShapes.Boton, colors = colores,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
+            keyboardActions = siguiente, modifier = Modifier.fillMaxWidth()
+        )
         OutlinedTextField(
             value = f.nombre, onValueChange = { onEditar(f.copy(nombre = it.take(80))) },
             label = { Text("Nombre(s) del alumno") }, singleLine = true, shape = EyesShapes.Boton, colors = colores,

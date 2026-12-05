@@ -66,6 +66,8 @@ data class SolicitudAlumnoEntradaDto(
     /** Una letra de la A a la F. */
     val grupo: String,
     val usaLentes: Boolean,
+    /** CURP del alumno (obligatoria; la escuela la revisa al aprobar). */
+    val curp: String = "",
 )
 
 /** Una solicitud de alta y en qué va (GET /api/solicitudes-alumno). */

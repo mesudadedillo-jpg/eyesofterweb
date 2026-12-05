@@ -124,9 +124,10 @@ Las solicitudes del tutor de la sesión, la más nueva primero:
 ### `POST /api/solicitudes-alumno` — 🔒 rol Tutor
 ```json
 { "plantelId": 1, "nombre": "Luis", "apellidos": "Pérez", "fechaNacimiento": "2017-03-25",
-  "nivel": "Primaria", "grado": 4, "grupo": "B", "usaLentes": false }
+  "nivel": "Primaria", "grado": 4, "grupo": "B", "usaLentes": false, "curp": "PEXL170325HHGRXSA1" }
 ```
-Validar igual que `Models/Alumno.cs`: nombre 2–80, apellidos 2–100, fecha real no futura con
+Validar igual que `Models/Alumno.cs`: CURP con formato oficial y la fecha igual a la de la CURP (la app la pide
+siempre; las versiones anteriores no la mandan y Dirección la captura al aprobar), nombre 2–80, apellidos 2–100, fecha real no futura con
 edad 5–17, nivel Primaria/Secundaria, grado 1–6 (1–3 en secundaria), grupo A–F y escuela activa.
 Máximo **10 solicitudes pendientes** por tutor (`429 { "codigo": "DEMASIADAS_SOLICITUDES" }`).
 El `tutor_id` sale **de la sesión**, nunca del cuerpo.

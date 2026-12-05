@@ -2,6 +2,7 @@ package com.example.eyesofterapp
 
 import com.example.eyesofterapp.composeApp.navigation.Screen
 import com.example.eyesofterapp.composeApp.navigation.rutaAScreen
+import com.example.eyesofterapp.ui.Curp
 import com.example.eyesofterapp.ui.FormAlumno
 import com.example.eyesofterapp.ui.FormRegistro
 import com.example.eyesofterapp.ui.MisAlumnosViewModel
@@ -56,7 +57,7 @@ class RegistroTest {
     // ---------- Alta de alumno ----------
 
     private val hoy = "2026-12-02"
-    private val alumno = FormAlumno(nombre = "Luis", apellidos = "Pérez", fechaNacimiento = "25/03/2017", nivel = "Primaria", grado = 4, grupo = "B", plantelId = 1)
+    private val alumno = FormAlumno(curp = "PEXL170325HHGRXSA1", nombre = "Luis", apellidos = "Pérez", fechaNacimiento = "25/03/2017", nivel = "Primaria", grado = 4, grupo = "B", plantelId = 1)
 
     @Test
     fun un_alumno_completo_es_valido() { assertNull(MisAlumnosViewModel.validar(alumno, hoy)) }
@@ -88,8 +89,23 @@ class RegistroTest {
     @Test
     fun en_secundaria_solo_hay_tres_grados() {
         assertEquals("En secundaria el grado solo puede ser 1, 2 o 3.",
-            MisAlumnosViewModel.validar(alumno.copy(nivel = "Secundaria", fechaNacimiento = "01/01/2013"), hoy))
-        assertNull(MisAlumnosViewModel.validar(alumno.copy(nivel = "Secundaria", grado = 2, fechaNacimiento = "01/01/2013"), hoy))
+            MisAlumnosViewModel.validar(alumno.copy(nivel = "Secundaria", curp = "PEXL130101HHGRXSA1", fechaNacimiento = "01/01/2013"), hoy))
+        assertNull(MisAlumnosViewModel.validar(alumno.copy(nivel = "Secundaria", grado = 2, curp = "PEXL130101HHGRXSA1", fechaNacimiento = "01/01/2013"), hoy))
+    }
+
+    @Test
+    fun la_curp_es_obligatoria_y_con_formato() {
+        assertNotNull(MisAlumnosViewModel.validar(alumno.copy(curp = ""), hoy))
+        assertNotNull(MisAlumnosViewModel.validar(alumno.copy(curp = "PEXL171325HHGRXSA1"), hoy))   // mes 13
+        assertNotNull(MisAlumnosViewModel.validar(alumno.copy(curp = "PEXL170325HZZRXSA1"), hoy))   // entidad inexistente
+    }
+
+    @Test
+    fun la_fecha_sale_de_la_curp_y_debe_coincidir() {
+        assertEquals("2017-03-25", Curp.fechaIso("pexl170325hhgrxsa1"))
+        assertEquals("1985-03-10", Curp.fechaIso("GOLA850310MHGMPN02"))
+        assertEquals("La fecha de nacimiento no coincide con la CURP.",
+            MisAlumnosViewModel.validar(alumno.copy(fechaNacimiento = "26/03/2017"), hoy))
     }
 
     @Test
