@@ -4,9 +4,10 @@ namespace EyesofterWeb.Models.ViewModels
 {
     public class LoginViewModel
     {
-        [Required(ErrorMessage = "El correo es obligatorio.")]
-        [EmailAddress(ErrorMessage = "Escribe un correo electrónico válido.")]
-        [Display(Name = "Correo electrónico")]
+        /// <summary>Correo, o el usuario de la cuenta propia de un alumno (no tiene correo).</summary>
+        [Required(ErrorMessage = "Escribe tu correo o tu usuario.")]
+        [StringLength(256)]
+        [Display(Name = "Correo o usuario")]
         public string Correo { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
@@ -181,7 +182,7 @@ namespace EyesofterWeb.Models.ViewModels
         [Display(Name = "Nombre completo")]
         public string NombreCompleto { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "El correo es obligatorio.")]
+        /// <summary>Obligatorio salvo para alumnos (ver UsuariosController.ValidarAsync).</summary>
         [EmailAddress(ErrorMessage = "Escribe un correo electrónico válido.")]
         [Display(Name = "Correo electrónico")]
         public string Correo { get; set; } = string.Empty;

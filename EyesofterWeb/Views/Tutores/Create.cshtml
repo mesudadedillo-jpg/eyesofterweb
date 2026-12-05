@@ -3,14 +3,27 @@
     ViewData["Title"] = "Nuevo tutor";
 }
 
+@{ var alumno = ViewBag.Alumno as Alumno; }
 <h1 class="h3">Nuevo tutor</h1>
+@if (alumno is not null)
+{
+    <p class="text-body-secondary">Quedará asignado a <strong>@alumno.NombreCompleto</strong>. Su teléfono y correo son los que usará la escuela para avisar sobre el alumno.</p>
+}
 <div class="card shadow-sm">
     <div class="card-body">
         <form asp-action="Create" method="post">
+            @if (alumno is not null) { <input type="hidden" name="alumnoId" value="@alumno.Id" /> }
             <partial name="_Form" model="Model" />
             <div class="d-flex gap-2 mt-4">
                 <button type="submit" class="btn btn-marca"><i class="bi bi-save me-1"></i>Guardar</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                @if (alumno is not null)
+                {
+                    <a asp-controller="Alumnos" asp-action="Details" asp-route-id="@alumno.Id" class="btn btn-outline-secondary">Cancelar</a>
+                }
+                else
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                }
             </div>
         </form>
     </div>

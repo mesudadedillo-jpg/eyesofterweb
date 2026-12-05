@@ -48,7 +48,8 @@ builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
-        options.User.RequireUniqueEmail = true;
+        // El correo es único, pero los alumnos pueden no tenerlo: ver Seguridad/ValidadorCorreo.cs.
+        options.User.RequireUniqueEmail = false;
 
         // C-RC-05: Identity guarda las contraseñas con PBKDF2-HMAC-SHA512 (100 000 iteraciones), nunca en claro.
         options.Password.RequiredLength = 8;
@@ -64,6 +65,7 @@ builder.Services
         options.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddUserValidator<ValidadorCorreo>()
     // Las escuelas de la cuenta viajan como claims y se recalculan en cada petición.
     .AddClaimsPrincipalFactory<FabricaClaimsEyesofter>()
     .AddErrorDescriber<IdentityErroresEspanol>()
@@ -180,6 +182,8 @@ builder.Services.AddScoped<Escuelas>();
 builder.Services.AddScoped<GruposEscolares>();
 builder.Services.AddScoped<Notificador>();
 builder.Services.AddScoped<Expedientes>();
+builder.Services.AddScoped<AccesoAlumnos>();
+builder.Services.AddSingleton<PerfilActivo>();
 builder.Services.AddScoped<Indicadores>();
 builder.Services.AddScoped<Documentos>();
 builder.Services.AddScoped<ICorreo, CorreoConfigurado>(); // Brevo o Resend, según las variables

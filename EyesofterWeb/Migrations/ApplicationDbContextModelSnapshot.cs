@@ -31,11 +31,20 @@ namespace EyesofterWeb.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AccesoConCuentaTutor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acceso_con_cuenta_tutor");
+
                     b.Property<string>("Apellidos")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("apellidos");
+
+                    b.Property<string>("Curp")
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)")
+                        .HasColumnName("curp");
 
                     b.Property<bool>("Egresado")
                         .HasColumnType("boolean")
@@ -81,7 +90,7 @@ namespace EyesofterWeb.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("plantel_id");
 
-                    b.Property<int>("TutorId")
+                    b.Property<int?>("TutorId")
                         .HasColumnType("integer")
                         .HasColumnName("tutor_id");
 
@@ -91,6 +100,11 @@ namespace EyesofterWeb.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_alumnos");
+
+                    b.HasIndex("Curp")
+                        .IsUnique()
+                        .HasDatabaseName("ix_alumnos_curp")
+                        .HasFilter("curp is not null");
 
                     b.HasIndex("GrupoEscolarId")
                         .HasDatabaseName("ix_alumnos_grupo_escolar_id");
@@ -1421,6 +1435,11 @@ namespace EyesofterWeb.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creada_en");
 
+                    b.Property<string>("Curp")
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)")
+                        .HasColumnName("curp");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -1962,7 +1981,6 @@ namespace EyesofterWeb.Migrations
                         .WithMany("Alumnos")
                         .HasForeignKey("TutorId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_alumnos_tutores_tutor_id");
 
                     b.Navigation("GrupoEscolar");

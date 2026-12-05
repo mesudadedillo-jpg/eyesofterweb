@@ -41,8 +41,13 @@
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label asp-for="Matricula" class="form-label requerido"></label>
-                    <input asp-for="Matricula" class="form-control campo-mayusculas" placeholder="Ej. PRI2026010" autofocus />
+                    <label asp-for="Curp" class="form-label requerido"></label>
+                    <input asp-for="Curp" class="form-control campo-mayusculas" maxlength="18" data-curp-fecha="#FechaNacimiento" />
+                    <span asp-validation-for="Curp" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Matricula" class="form-label"></label>
+                    <input asp-for="Matricula" class="form-control campo-mayusculas" placeholder="Vacía = se genera sola" data-val="false" autofocus />
                     <span asp-validation-for="Matricula" class="text-danger small"></span>
                 </div>
                 <div class="col-md-4">

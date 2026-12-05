@@ -229,7 +229,8 @@ Si el servidor no responde, el directorio muestra lo último guardado.
 
 | Requisito | Dónde |
 |---|---|
-| M-RFN-01/02 Inicio de sesión con las cuentas del portal (correo) y aviso de resultado | `LoginScreen.kt`, push `PushAndroid.kt` |
+| M-RFN-01/02 Inicio de sesión con las cuentas del portal (correo, o usuario para alumnos) y aviso de resultado | `LoginScreen.kt`, push `PushAndroid.kt`, `RevisarAvisosWorker.kt` |
+| Alumnos sin correo: "¿Quién va a entrar?" y "Acceso de mis hijos" (docs/API.md §3.2) | `PerfilesScreens.kt` |
 | M-RFN-03/04 Resultado con semáforo (color + texto + icono) | `TamizajeScreen.kt` |
 | M-RFN-05 / M-RI-04 Foto de la receta o comprobante | `TamizajeScreen.kt`, `TelefonoAndroid.kt` |
 | M-RFN-06/07 / M-RI-03/05 Mapa 3D con asociadas primero e insignia | `DirectorioMapa.kt` |
@@ -261,8 +262,22 @@ Capturas de todas las pantallas: [`docs/capturas/`](docs/capturas/).
    JSON en la variable `FIREBASE_SERVICE_ACCOUNT` del servidor en Railway.
 4. Compila de nuevo. Al iniciar sesión, la app pide permiso de notificaciones y registra el teléfono.
 
-Sin Firebase la app funciona igual: los avisos se ven en la bandeja (se revisa cada 5 s) y el
-servidor los manda por correo si está configurado Resend.
+Sin Firebase la app funciona igual: los avisos se ven en la bandeja (se revisa cada 5 s con la app
+abierta) y, con la app **cerrada**, `RevisarAvisosWorker.kt` (WorkManager) revisa la bandeja cada
+~15 min y los muestra en la barra de notificaciones. Solo se apaga cuando la push funciona de los dos
+lados: Firebase en el APK **y** en el servidor (`/salud` → `"push": true`). El servidor también los
+manda por correo si está configurado.
+
+### Alumnos: sin correo ni teléfono
+
+A un menor nunca se le pide correo. El tutor decide en **Inicio → Acceso de mis hijos** (o la escuela
+en el portal, en la ficha del alumno):
+
+- **Con mi cuenta**: al iniciar sesión con su correo, la app pregunta "¿Quién va a entrar?" (el
+  tutor o el hijo). El hijo solo ve sus resultados, no la bandeja del tutor, y no registra el
+  teléfono para push. Para volver al tutor se cierra sesión.
+- **Su propia cuenta**: usuario (p. ej. `ximena.olvera27`) y contraseña que pone el tutor. El
+  alumno los escribe en "Correo o usuario". Si la olvida, el tutor le pone otra desde ahí mismo.
 
 ## Publicar el APK (descarga para las familias)
 

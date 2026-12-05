@@ -13,4 +13,9 @@ data class AuthUiState(
      * abre la pantalla "Confirma tu correo" (con "Reenviar código") en lugar de quedarse en el login.
      */
     val correoPorVerificar: String? = null,
+    /**
+     * Sesión del tutor con hijos que comparten su cuenta: antes de entrar se pregunta
+     * "¿Quién va a entrar?". No se guarda en el teléfono hasta que se elige.
+     */
+    val eligiendoPerfil: com.example.eyesofterapp.domain.model.Session? = null,
 )

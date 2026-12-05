@@ -9,11 +9,22 @@ namespace EyesofterWeb.Models
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "La matrícula es obligatoria.")]
+        // Si se deja vacía, el portal (o el servidor, cuando la da de alta el escritorio) la genera.
         [RegularExpression(@"^[A-Z0-9]{6,12}$", ErrorMessage = "La matrícula debe tener de 6 a 12 letras mayúsculas o números.")]
         [StringLength(12, ErrorMessage = "La matrícula no puede pasar de {1} caracteres.")]
         [Display(Name = "Matrícula")]
         public string Matricula { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Identidad del alumno en las tres plataformas (el escritorio la usa como llave). Obligatoria al
+        /// capturar o editar; los alumnos registrados antes de esta regla pueden tenerla vacía hasta que
+        /// alguien los edite.
+        /// </summary>
+        [Required(ErrorMessage = "La CURP es obligatoria.")]
+        [Curp]
+        [StringLength(18)]
+        [Display(Name = "CURP")]
+        public string? Curp { get; set; }
 
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(80, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre {2} y {1} caracteres.")]
@@ -45,9 +56,12 @@ namespace EyesofterWeb.Models
         [Display(Name = "¿Usa lentes?")]
         public bool UsaLentes { get; set; }
 
-        [Required(ErrorMessage = "Selecciona un tutor.")]
+        /// <summary>
+        /// Puede quedar vacío: si aún no se sabe quién es su tutor, se registra con CURP, nombre y fecha
+        /// de nacimiento, y el tutor se asigna después (Alumnos/Details → "Asignar tutor").
+        /// </summary>
         [Display(Name = "Tutor")]
-        public int TutorId { get; set; }
+        public int? TutorId { get; set; }
 
         public Tutor? Tutor { get; set; }
 
@@ -63,6 +77,15 @@ namespace EyesofterWeb.Models
         [Display(Name = "Grupo escolar")]
         public int? GrupoEscolarId { get; set; }
         public GrupoEscolar? GrupoEscolar { get; set; }
+
+        /// <summary>
+        /// true = el alumno entra a la app y al portal con la cuenta de su tutor: al iniciar sesión,
+        /// el tutor elige "Entrar como tutor" o "Entrar como {alumno}". Es la opción para familias
+        /// que prefieren que el menor no tenga correo ni cuenta propia. Lo decide el tutor (Mis hijos)
+        /// o la escuela.
+        /// </summary>
+        [Display(Name = "Entra con la cuenta de su tutor")]
+        public bool AccesoConCuentaTutor { get; set; }
 
         /// <summary>true = terminó el último grado de su nivel y ya no está inscrito.</summary>
         [Display(Name = "Egresado")]
@@ -86,6 +109,13 @@ namespace EyesofterWeb.Models
                 yield return new ValidationResult(
                     "En secundaria el grado solo puede ser 1, 2 o 3.",
                     new[] { nameof(Grado) });
+            }
+
+            if (Validation.Curp.FechaNacimiento(Curp) is DateTime f && f.Date != FechaNacimiento.Date)
+            {
+                yield return new ValidationResult(
+                    $"La fecha de nacimiento no coincide con la CURP (la CURP dice {f:dd/MM/yyyy}).",
+                    new[] { nameof(FechaNacimiento) });
             }
 
             var edad = DateTime.Today.Year - FechaNacimiento.Year;

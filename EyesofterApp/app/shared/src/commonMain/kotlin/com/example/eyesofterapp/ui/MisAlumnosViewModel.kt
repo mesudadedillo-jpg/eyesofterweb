@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 
 /** Lo que el tutor escribe para dar de alta a un alumno. */
 data class FormAlumno(
+    /** CURP del alumno: al escribirla se llena sola la fecha de nacimiento. */
+    val curp: String = "",
     val nombre: String = "",
     val apellidos: String = "",
     /** Como la escribe la persona: "DD/MM/AAAA". */
@@ -79,7 +81,12 @@ class MisAlumnosViewModel(
 
     fun abrirFormulario() = _state.update { it.copy(formularioAbierto = true, error = null) }
     fun cerrarFormulario() = _state.update { it.copy(formularioAbierto = false, error = null) }
-    fun editar(form: FormAlumno) = _state.update { it.copy(form = form, error = null) }
+    fun editar(form: FormAlumno) = _state.update { s ->
+        // La CURP trae la fecha de nacimiento: al terminar de escribirla, se llena sola.
+        val fecha = Curp.fechaIso(form.curp)?.takeIf { form.curp != s.form.curp }
+            ?.split("-")?.let { (y, m, d) -> "$d/$m/$y" }
+        s.copy(form = if (fecha != null) form.copy(fechaNacimiento = fecha) else form, error = null)
+    }
 
     fun enviar() {
         val f = _state.value.form
@@ -94,7 +101,7 @@ class MisAlumnosViewModel(
             val datos = SolicitudAlumnoEntradaDto(
                 plantelId = f.plantelId!!, nombre = f.nombre.trim(), apellidos = f.apellidos.trim(),
                 fechaNacimiento = fechaIso(f.fechaNacimiento)!!, nivel = f.nivel, grado = f.grado,
-                grupo = f.grupo, usaLentes = f.usaLentes,
+                grupo = f.grupo, usaLentes = f.usaLentes, curp = Curp.normalizar(f.curp),
             )
             when (val r = api.solicitarAltaAlumno(datos)) {
                 is ResultadoRed.Exito -> _state.update {
@@ -148,11 +155,15 @@ class MisAlumnosViewModel(
          */
         fun validar(f: FormAlumno, hoy: String): String? {
             val iso = fechaIso(f.fechaNacimiento)
+            val deCurp = Curp.fechaIso(f.curp)
             return when {
+                f.curp.isBlank() -> "Escribe la CURP del alumno (18 letras y números). Viene en su acta de nacimiento."
+                !Curp.esValida(f.curp) -> "Revisa la CURP: debe tener 18 caracteres, por ejemplo GOLA150310MHGRPNA4."
                 f.nombre.trim().length !in 2..80 -> "Escribe el nombre del alumno (de 2 a 80 letras)."
                 f.apellidos.trim().length !in 2..100 -> "Escribe los apellidos del alumno (de 2 a 100 letras)."
                 iso == null -> "Escribe la fecha de nacimiento como DD/MM/AAAA, por ejemplo 25/03/2016."
                 iso > hoy -> "La fecha de nacimiento no puede ser en el futuro."
+                deCurp != null && deCurp != iso -> "La fecha de nacimiento no coincide con la CURP."
                 edad(iso, hoy) !in 5..17 -> "La edad del alumno debe estar entre 5 y 17 años."
                 f.nivel !in NIVELES -> "Elige primaria o secundaria."
                 f.grado !in 1..6 -> "El grado debe estar entre 1 y 6."

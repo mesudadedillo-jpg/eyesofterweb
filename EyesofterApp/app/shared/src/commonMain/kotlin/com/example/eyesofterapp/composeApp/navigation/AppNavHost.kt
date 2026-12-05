@@ -17,7 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import com.example.eyesofterapp.AppContainer
+import com.example.eyesofterapp.composeApp.screens.AccesoHijosScreen
 import com.example.eyesofterapp.composeApp.screens.ComprobantesScreen
+import com.example.eyesofterapp.composeApp.screens.ElegirPerfilScreen
 import com.example.eyesofterapp.composeApp.screens.ConsentimientoScreen
 import com.example.eyesofterapp.composeApp.screens.ElegirDestinoScreen
 import com.example.eyesofterapp.composeApp.screens.GuiaScreen
@@ -78,14 +80,26 @@ fun AppNavHost(
     onRutaAtendida: () -> Unit = {},
     /** Se llama con el panel de la sesión (Android registra ahí el token de push). */
     alIniciarPanel: (PanelViewModel) -> Unit = {},
+    /** "¿Quién va a entrar?": null = el tutor, o el id del hijo. */
+    onElegirPerfil: (Int?) -> Unit = {},
+    onCancelarPerfil: () -> Unit = {},
 ) {
     val sesion = state.session
+    state.eligiendoPerfil?.takeIf { sesion == null }?.let { tutor ->
+        BackHandlerPerfil(onCancelarPerfil)
+        ElegirPerfilScreen(tutor, state.isLoading, state.error, onElegirPerfil, onCancelarPerfil)
+        return
+    }
     if (sesion == null) {
         SinSesion(container, state, onLogin, onVerificacionAtendida)
         return
     }
     PanelConSesion(container, sesion, onLogout, token, onSesionVencida, onConsentimientoAceptado, directorioNativo, rutaExterna, onRutaAtendida, alIniciarPanel)
 }
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun BackHandlerPerfil(onCancelar: () -> Unit) = BackHandler { onCancelar() }
 
 /** Pantallas sin sesión. Se guarda como texto para que sobreviva a girar el teléfono. */
 private enum class PantallaSinSesion { Login, Recuperar, Registro }
@@ -304,6 +318,16 @@ private fun PanelConSesion(
                 onVolver = ::volver,
             )
             Screen.PausaVisual -> PausaVisualScreen(onVolver = ::volver)
+            Screen.AccesoHijos -> AccesoHijosScreen(
+                state = panelState,
+                onCargar = panel::cargarAccesoHijos,
+                onCompartir = panel::compartirCuentaConHijo,
+                onCrearCuenta = panel::crearCuentaHijo,
+                onPassword = panel::passwordHijo,
+                onQuitarCuenta = panel::quitarCuentaHijo,
+                onMensajeVisto = panel::mensajeVisto,
+                onVolver = ::volver,
+            )
             Screen.MisAlumnos -> {
                 // Un ViewModel mientras la pantalla está abierta: al salir se detiene.
                 val misAlumnos = remember(sesion.token) { container.crearMisAlumnos(token, onSesionVencida) }

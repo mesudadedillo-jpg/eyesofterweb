@@ -26,11 +26,16 @@ namespace EyesofterWeb.Controllers
         private readonly RecuperacionPassword _recuperacion;
         private readonly AccesoGoogle _google;
         private readonly IConfiguration _config;
+        private readonly PerfilActivo _perfil;
+        private readonly ApplicationDbContext _db;
 
         public CuentaController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager,
                                 Auditoria auditoria, ILogger<CuentaController> logger, Documentos documentos,
-                                RecuperacionPassword recuperacion, AccesoGoogle google, IConfiguration config)
+                                RecuperacionPassword recuperacion, AccesoGoogle google, IConfiguration config,
+                                PerfilActivo perfil, ApplicationDbContext db)
         {
+            _perfil = perfil;
+            _db = db;
             _google = google;
             _config = config;
             _documentos = documentos;
@@ -66,7 +71,9 @@ namespace EyesofterWeb.Controllers
             ConGoogle(modelo);
             if (!ModelState.IsValid) return View(modelo);
 
-            var usuario = await _userManager.FindByEmailAsync(modelo.Correo);
+            // Se entra con el correo o, si es la cuenta propia de un alumno (sin correo), con su usuario.
+            modelo.Correo = modelo.Correo.Trim();
+            var usuario = await _userManager.FindByEmailAsync(modelo.Correo) ?? await _userManager.FindByNameAsync(modelo.Correo);
             if (usuario is not null && !usuario.Activo)
             {
                 // Solo se dice "desactivada" a quien sabe la contraseña: si no, cualquiera podría
@@ -76,7 +83,7 @@ namespace EyesofterWeb.Controllers
                 await GuardarAuditoriaAsync();
                 ModelState.AddModelError(string.Empty, correcta.Succeeded
                     ? "Tu cuenta está desactivada. Comunícate con la Dirección de la escuela."
-                    : "Correo o contraseña incorrectos.");
+                    : "Correo (o usuario) o contraseña incorrectos.");
                 return View(modelo);
             }
 
@@ -95,7 +102,7 @@ namespace EyesofterWeb.Controllers
                     await _userManager.AccessFailedAsync(usuario);
                     _auditoria.Registrar("LOGIN_FALLIDO", "Usuario", usuario.Id, modelo.Correo, exito: false, usuario: usuario.Email);
                     await GuardarAuditoriaAsync();
-                    ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
+                    ModelState.AddModelError(string.Empty, "Correo (o usuario) o contraseña incorrectos.");
                     return View(modelo);
                 }
                 await _userManager.ResetAccessFailedCountAsync(usuario);
@@ -108,7 +115,10 @@ namespace EyesofterWeb.Controllers
             }
 
             // No hay "recordarme": la sesión expira a los 15 minutos de inactividad (W-RFNN-01).
-            var resultado = await _signInManager.PasswordSignInAsync(modelo.Correo, modelo.Password, isPersistent: false, lockoutOnFailure: true);
+            _perfil.Borrar(); // perfil de una sesión anterior en este navegador
+            var resultado = usuario is null
+                ? await _signInManager.PasswordSignInAsync(modelo.Correo, modelo.Password, isPersistent: false, lockoutOnFailure: true)
+                : await _signInManager.PasswordSignInAsync(usuario, modelo.Password, isPersistent: false, lockoutOnFailure: true);
 
             if (resultado.Succeeded)
             {
@@ -127,8 +137,47 @@ namespace EyesofterWeb.Controllers
             await GuardarAuditoriaAsync();
             ModelState.AddModelError(string.Empty, resultado.IsLockedOut
                 ? "Tu cuenta quedó bloqueada 15 minutos por 3 intentos fallidos. Puedes esperar o recuperar tu contraseña."
-                : "Correo o contraseña incorrectos.");
+                : "Correo (o usuario) o contraseña incorrectos.");
             return View(modelo);
+        }
+
+        // ---------- Cuenta compartida con los hijos: elegir perfil al entrar ----------
+
+        /// <summary>Hijos del tutor que entran con su cuenta (vacío si no hay ninguno).</summary>
+        private async Task<List<Alumno>> HijosQueCompartenAsync(ApplicationUser u) => u.TutorId is null ? new List<Alumno>()
+            : await _db.Alumnos.IgnoreQueryFilters().AsNoTracking()
+                .Where(a => a.TutorId == u.TutorId && a.AccesoConCuentaTutor && !a.Egresado)
+                .OrderBy(a => a.Nombre).ToListAsync();
+
+        /// <summary>"¿Quién va a usar EYESOFTER?": el tutor o uno de los hijos que comparten su cuenta.</summary>
+        [Authorize(Roles = Roles.Tutor)]
+        public async Task<IActionResult> ElegirPerfil()
+        {
+            var u = await _userManager.GetUserAsync(User);
+            if (u is null) return RedirectToAction(nameof(Login));
+            var hijos = await HijosQueCompartenAsync(u);
+            if (hijos.Count == 0) { _perfil.Guardar(u.Id, 0); return RedirectToAction("Index", "Home"); }
+            ViewBag.Tutor = u.NombreCompleto;
+            return View(hijos);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Roles.Tutor)]
+        public async Task<IActionResult> ElegirPerfil(int alumnoId)
+        {
+            var u = await _userManager.GetUserAsync(User);
+            if (u is null) return RedirectToAction(nameof(Login));
+            if (alumnoId > 0)
+            {
+                var hijo = (await HijosQueCompartenAsync(u)).FirstOrDefault(a => a.Id == alumnoId);
+                if (hijo is null) return NotFound();
+                _perfil.Guardar(u.Id, hijo.Id);
+                _auditoria.Registrar("ENTRAR_COMO_ALUMNO", "Alumno", hijo.Id, hijo.NombreCompleto, plantelId: hijo.PlantelId);
+                await GuardarAuditoriaAsync();
+            }
+            else _perfil.Guardar(u.Id, 0);
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpPost]
@@ -139,6 +188,7 @@ namespace EyesofterWeb.Controllers
             _auditoria.Registrar("LOGOUT", "Usuario", _userManager.GetUserId(User));
             await GuardarAuditoriaAsync();
             await _signInManager.SignOutAsync();
+            _perfil.Borrar();
             TempData["Exito"] = "Cerraste sesión correctamente.";
             return RedirectToAction("Index", "Home");
         }

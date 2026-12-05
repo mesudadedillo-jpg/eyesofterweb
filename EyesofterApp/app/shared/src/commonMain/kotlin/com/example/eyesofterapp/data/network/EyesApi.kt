@@ -1,6 +1,9 @@
 package com.example.eyesofterapp.data.network
 
 import com.example.eyesofterapp.data.model.AceptarConsentimientoDto
+import com.example.eyesofterapp.data.model.AccesoHijoDto
+import com.example.eyesofterapp.data.model.CambiarAccesoHijoDto
+import com.example.eyesofterapp.data.model.CuentaHijoDto
 import com.example.eyesofterapp.data.model.CodigoEnviadoDto
 import com.example.eyesofterapp.data.model.CorreoDto
 import com.example.eyesofterapp.data.model.MensajeDto
@@ -41,6 +44,7 @@ import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.readRawBytes
@@ -192,6 +196,24 @@ class EyesApi(
 
     suspend fun enviarAviso(aviso: AvisoEntradaDto): ResultadoRed<AvisoEnviadoDto> =
         pedir { post("/api/notificaciones") { con(); contentType(ContentType.Application.Json); setBody(aviso) } }
+
+    // --- Acceso de mis hijos (§3.2): solo tutores. A un menor nunca se le pide correo. ---
+
+    suspend fun accesoHijos(): ResultadoRed<List<AccesoHijoDto>> = pedir { get("/api/hijos/acceso") { con() } }
+
+    suspend fun cambiarAccesoHijo(alumnoId: Int, conCuentaTutor: Boolean): ResultadoRed<AccesoHijoDto> = pedir {
+        put("/api/hijos/$alumnoId/acceso") { con(); contentType(ContentType.Application.Json); setBody(CambiarAccesoHijoDto(conCuentaTutor)) }
+    }
+
+    suspend fun crearCuentaHijo(alumnoId: Int, usuario: String, password: String): ResultadoRed<AccesoHijoDto> = pedir {
+        post("/api/hijos/$alumnoId/cuenta") { con(); contentType(ContentType.Application.Json); setBody(CuentaHijoDto(usuario, password)) }
+    }
+
+    suspend fun passwordHijo(alumnoId: Int, password: String): ResultadoRed<Unit> = pedirSinCuerpo {
+        post("/api/hijos/$alumnoId/cuenta/password") { con(); contentType(ContentType.Application.Json); setBody(CuentaHijoDto(password = password)) }
+    }
+
+    suspend fun quitarCuentaHijo(alumnoId: Int): ResultadoRed<AccesoHijoDto> = pedir { delete("/api/hijos/$alumnoId/cuenta") { con() } }
 
     // ------------------------------------------------------------------
 

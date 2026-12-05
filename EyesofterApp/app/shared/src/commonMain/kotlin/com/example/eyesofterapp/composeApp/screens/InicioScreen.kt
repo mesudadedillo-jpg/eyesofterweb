@@ -104,7 +104,10 @@ fun InicioScreen(
                     when (user.role) {
                         Role.CLIENTE -> PanelTutor(state, onAbrir)
                         Role.SUPERVISOR, Role.ADMINISTRADOR -> PanelPersonal(state, onAbrir)
-                        Role.ALUMNO -> PanelAlumno(onAbrir)
+                        Role.ALUMNO -> {
+                            if (user.perfilAlumno) PerfilConCuentaDelTutor()
+                            PanelAlumno(onAbrir)
+                        }
                         Role.DOCTOR -> PanelEspecialista(onAbrir)
                         Role.DESCONOCIDO -> EyesVacio(
                             EyesIconos.Atencion, "Tu rol no tiene un panel asignado",
@@ -210,6 +213,11 @@ private fun ColumnScope.PanelTutor(state: PanelUiState, onAbrir: (Screen) -> Uni
             Modifier.weight(1f)
         ) { onAbrir(Screen.Comprobantes) }
     }
+    // Sin correo para los niños: el tutor decide si entran con su cuenta o con una propia.
+    AccesoRapido(
+        EyesIconos.Grupo, "Acceso de mis hijos", "Que entren con tu cuenta o con la suya, sin correo",
+        Modifier.fillMaxWidth()
+    ) { onAbrir(Screen.AccesoHijos) }
 }
 
 @Composable
@@ -297,6 +305,17 @@ private fun Indicador(valor: String, texto: String, fondo: Color, color: Color, 
 // ---------------------------------------------------------------------------
 // Alumno y Especialista
 // ---------------------------------------------------------------------------
+
+/** El alumno entró con la cuenta de su tutor: para volver al tutor se cierra sesión. */
+@Composable
+private fun PerfilConCuentaDelTutor() {
+    EyesTarjetaAcento(fondo = EyesColors.Celeste100, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "Entraste con la cuenta de tu mamá, papá o tutor. Para cambiar de perfil, toca «Cerrar sesión» arriba.",
+            style = MaterialTheme.typography.bodyMedium, color = EyesColors.Marino700
+        )
+    }
+}
 
 @Composable
 private fun ColumnScope.PanelAlumno(onAbrir: (Screen) -> Unit) {

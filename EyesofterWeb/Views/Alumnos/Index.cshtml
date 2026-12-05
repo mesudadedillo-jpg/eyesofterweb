@@ -25,7 +25,7 @@
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-sm-6 col-md-5">
-        <input name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por nombre o matrícula" aria-label="Buscar" />
+        <input name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por nombre, matrícula o CURP" aria-label="Buscar" />
     </div>
     <div class="col-sm-3 col-md-3">
         <select name="nivel" class="form-select" aria-label="Nivel">
@@ -79,11 +79,11 @@
                 @foreach (var item in Model)
                 {
                     <tr>
-                        <td><code>@item.Matricula</code></td>
+                        <td><code>@item.Matricula</code>@if (item.Curp is not null) { <div class="small text-body-secondary">@item.Curp</div> }</td>
                         <td>@item.NombreCompleto</td>
                         <td>@item.GradoGrupo @if (item.Egresado) { <span class="badge text-bg-secondary ms-1">Egresado</span> } @if (item.GrupoEscolarId is null && !item.Egresado) { <span class="badge text-bg-warning ms-1" title="No pasará de año automáticamente">Sin grupo</span> }</td>
                         <td>@(item.UsaLentes ? "Sí" : "No")</td>
-                        <td>@item.Tutor?.NombreCompleto</td>
+                        <td>@if (item.Tutor is null) { <span class="badge text-bg-warning">Sin tutor</span> } else { @item.Tutor.NombreCompleto }</td>
                         <td class="text-end text-nowrap">
                             <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary" title="Detalles"><i class="bi bi-eye"></i></a>
                             @if (puedeEditar)
