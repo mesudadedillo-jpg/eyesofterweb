@@ -19,13 +19,18 @@ namespace EyesofterWeb.Tests
             Assert.Empty(Validar(new LoginViewModel { Correo = "ana@ejemplo.mx", Password = "Eyesofter123!" }));
         }
 
-        [Theory]
-        [InlineData("", "El correo es obligatorio.")]
-        [InlineData("ana-sin-arroba", "Escribe un correo electrónico válido.")]
-        public void Correo_vacio_o_invalido_muestra_mensaje_en_espanol(string correo, string mensaje)
+        [Fact]
+        public void Correo_vacio_muestra_mensaje_en_espanol()
         {
-            var errores = Validar(new LoginViewModel { Correo = correo, Password = "x" });
-            Assert.Contains(errores, e => e.ErrorMessage == mensaje);
+            var errores = Validar(new LoginViewModel { Correo = "", Password = "x" });
+            Assert.Contains(errores, e => e.ErrorMessage == "Escribe tu correo o tu usuario.");
+        }
+
+        [Fact]
+        public void Acepta_el_usuario_de_un_alumno_sin_correo()
+        {
+            // Los alumnos con cuenta propia entran con un usuario: no se les pide correo.
+            Assert.Empty(Validar(new LoginViewModel { Correo = "ximena.olvera27", Password = "Eyesofter123!" }));
         }
 
         [Fact]

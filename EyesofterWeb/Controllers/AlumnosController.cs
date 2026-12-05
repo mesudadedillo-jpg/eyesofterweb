@@ -18,8 +18,11 @@ namespace EyesofterWeb.Controllers
         private readonly ApplicationDbContext _context;
         private readonly Escuelas _escuelas;
 
-        public AlumnosController(ApplicationDbContext context, Escuelas escuelas)
+        private readonly AccesoAlumnos _acceso;
+
+        public AlumnosController(ApplicationDbContext context, Escuelas escuelas, AccesoAlumnos acceso)
         {
+            _acceso = acceso;
             _context = context;
             _escuelas = escuelas;
         }
@@ -69,7 +72,60 @@ namespace EyesofterWeb.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (alumno is null) return NotFound();
 
+            ViewBag.Acceso = await _acceso.EstadoAsync(alumno.Id);
+            ViewBag.Sugerencia = await _acceso.SugerirUsuarioAsync(alumno);
             return View(alumno);
+        }
+
+        // ---------- Cómo entra el alumno a la app (lo mismo que puede hacer su tutor en Mis hijos) ----------
+        // _context.Alumnos ya viene filtrado por las escuelas de la cuenta: otro alumno da 404.
+
+        private IActionResult VolverAFicha(int id, string? error, string exito)
+        {
+            if (error is null) TempData["Exito"] = exito; else TempData["Error"] = error;
+            return Redirect(Url.Action(nameof(Details), new { id })! + "#acceso-" + id);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConCuentaTutor(int id, bool activar)
+        {
+            var a = await _context.Alumnos.FirstOrDefaultAsync(x => x.Id == id);
+            if (a is null) return NotFound();
+            await _acceso.CambiarConCuentaTutorAsync(a, activar, "escuela");
+            return VolverAFicha(id, null, activar
+                ? $"Listo. Cuando su tutor inicie sesión podrá elegir «Entrar como {a.Nombre}»."
+                : $"{a.Nombre} ya no entra con la cuenta de su tutor.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CuentaAlumno(int id, string? usuario, string? password)
+        {
+            var a = await _context.Alumnos.FirstOrDefaultAsync(x => x.Id == id);
+            if (a is null) return NotFound();
+            var error = await _acceso.CrearCuentaPropiaAsync(a, usuario, password, "escuela");
+            return VolverAFicha(id, error, $"Cuenta creada. {a.Nombre} entra con el usuario «{usuario?.Trim().ToLowerInvariant()}». Entrégale la contraseña en persona.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PasswordAlumno(int id, string? password)
+        {
+            var a = await _context.Alumnos.FirstOrDefaultAsync(x => x.Id == id);
+            if (a is null) return NotFound();
+            var error = await _acceso.CambiarPasswordAsync(a, password, "escuela");
+            return VolverAFicha(id, error, $"Listo. {a.Nombre} ya puede entrar con la contraseña nueva.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarCuentaAlumno(int id)
+        {
+            var a = await _context.Alumnos.FirstOrDefaultAsync(x => x.Id == id);
+            if (a is null) return NotFound();
+            var error = await _acceso.QuitarCuentaPropiaAsync(a, "escuela");
+            return VolverAFicha(id, error, $"Se quitó la cuenta propia de {a.Nombre}. Sus resultados se conservan.");
         }
 
         // GET: Alumnos/Create

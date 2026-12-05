@@ -105,14 +105,14 @@ namespace EyesofterWeb.Controllers
         public async Task<IActionResult> Index(string? buscar)
         {
             var q = Visibles().Include(u => u.Tutor).Include(u => u.Alumno).Include(u => u.Clinica).Include(u => u.Planteles).ThenInclude(p => p.Plantel).AsQueryable();
-            if (!string.IsNullOrWhiteSpace(buscar)) q = q.Where(u => u.Email!.Contains(buscar) || u.NombreCompleto.Contains(buscar));
+            if (!string.IsNullOrWhiteSpace(buscar)) q = q.Where(u => (u.Email != null && u.Email.Contains(buscar)) || (u.UserName != null && u.UserName.Contains(buscar)) || u.NombreCompleto.Contains(buscar));
             var usuarios = await q.OrderBy(u => u.Email).ToListAsync();
             var lista = new List<UsuarioListaItem>();
             foreach (var u in usuarios)
             {
                 lista.Add(new UsuarioListaItem
                 {
-                    Id = u.Id, NombreCompleto = u.NombreCompleto, Correo = u.Email ?? string.Empty,
+                    Id = u.Id, NombreCompleto = u.NombreCompleto, Correo = u.Email ?? (u.UserName is null ? string.Empty : $"usuario: {u.UserName}"),
                     Roles = await _userManager.GetRolesAsync(u),
                     Bloqueado = u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTimeOffset.UtcNow,
                     DosPasos = u.TwoFactorEnabled,
@@ -144,7 +144,9 @@ namespace EyesofterWeb.Controllers
         public async Task<IActionResult> Crear(UsuarioFormViewModel m)
         {
             await ValidarAsync(m);
-            if (await _userManager.FindByEmailAsync(m.Correo) is not null) ModelState.AddModelError(nameof(m.Correo), "Ya existe una cuenta con ese correo.");
+            if (string.IsNullOrWhiteSpace(m.Correo) && m.Rol == Roles.Alumno)
+                ModelState.AddModelError(nameof(m.Correo), "A un alumno no hace falta pedirle correo: abre su ficha en Alumnos y, en «¿Cómo entra a la app?», elige que entre con la cuenta de su tutor o dale un usuario y contraseña.");
+            if (!string.IsNullOrWhiteSpace(m.Correo) && await _userManager.FindByEmailAsync(m.Correo) is not null) ModelState.AddModelError(nameof(m.Correo), "Ya existe una cuenta con ese correo.");
             if (!ModelState.IsValid) { await CargarListasAsync(); return View("Form", m); }
 
             var u = new ApplicationUser { UserName = m.Correo.Trim(), Email = m.Correo.Trim(), EmailConfirmed = true, NombreCompleto = m.NombreCompleto.Trim() };
@@ -192,7 +194,7 @@ namespace EyesofterWeb.Controllers
             var u = await AdministrableAsync(m.UsuarioId);
             if (u is null) return TempData.ContainsKey("Error") ? RedirectToAction(nameof(Index)) : NotFound();
             await ValidarAsync(m);
-            var otro = await _userManager.FindByEmailAsync(m.Correo);
+            var otro = string.IsNullOrWhiteSpace(m.Correo) ? null : await _userManager.FindByEmailAsync(m.Correo);
             if (otro is not null && otro.Id != u.Id) ModelState.AddModelError(nameof(m.Correo), "Ya existe otra cuenta con ese correo.");
             var rolesActuales = await _userManager.GetRolesAsync(u);
             if (rolesActuales.Contains(Roles.Administrador) && m.Rol != Roles.Administrador && (await _userManager.GetUsersInRoleAsync(Roles.Administrador)).Count <= 1)
@@ -200,7 +202,12 @@ namespace EyesofterWeb.Controllers
             if (!ModelState.IsValid) { await CargarListasAsync(); return View("Form", m); }
 
             u.NombreCompleto = m.NombreCompleto.Trim();
-            if (!string.Equals(u.Email, m.Correo, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(m.Correo))
+            {
+                // Cuenta propia de un alumno sin correo: entra con su usuario, que no cambia.
+                if (u.Email is not null) await _userManager.SetEmailAsync(u, null);
+            }
+            else if (!string.Equals(u.Email, m.Correo, StringComparison.OrdinalIgnoreCase))
             {
                 await _userManager.SetEmailAsync(u, m.Correo.Trim());
                 await _userManager.SetUserNameAsync(u, m.Correo.Trim());
@@ -316,6 +323,11 @@ namespace EyesofterWeb.Controllers
         {
             var u = await AdministrableAsync(id);
             if (u is null) return TempData.ContainsKey("Error") ? RedirectToAction(nameof(Index)) : NotFound();
+            if (string.IsNullOrEmpty(u.Email))
+            {
+                TempData["Error"] = $"{u.NombreCompleto} no tiene correo. Ponle una contraseña nueva desde su ficha en Alumnos (o su tutor desde Mis hijos).";
+                return RedirectToAction(nameof(Index));
+            }
             var enlace = await EnlaceContrasenaAsync(u);
             var enviado = await _correo.EnviarAsync(u.Email!, "EYESOFTER: crea tu contraseña",
                 $"<p>Para crear o cambiar tu contraseña entra aquí (vence en 2 horas):</p><p><a href=\"{HtmlEncoder.Default.Encode(enlace)}\">Crear mi contraseña</a></p>");
@@ -364,6 +376,8 @@ namespace EyesofterWeb.Controllers
         private async Task ValidarAsync(UsuarioFormViewModel m)
         {
             if (!Roles.Todos.Contains(m.Rol)) ModelState.AddModelError(nameof(m.Rol), "El rol seleccionado no existe.");
+            // A los alumnos no se les pide correo (ver Servicios/AccesoAlumnos.cs); a los demás, sí.
+            if (string.IsNullOrWhiteSpace(m.Correo) && m.Rol != Roles.Alumno) ModelState.AddModelError(nameof(m.Correo), "El correo es obligatorio.");
             if (m.Rol == Roles.Tutor && (m.TutorId is null || !await _db.Tutores.AnyAsync(t => t.Id == m.TutorId)))
                 ModelState.AddModelError(nameof(m.TutorId), "Una cuenta de tutor debe vincularse con un tutor registrado.");
             if (m.Rol == Roles.Alumno && (m.AlumnoId is null || !await _db.Alumnos.AnyAsync(a => a.Id == m.AlumnoId)))

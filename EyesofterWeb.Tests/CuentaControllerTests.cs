@@ -17,7 +17,7 @@ namespace EyesofterWeb.Tests
                 : new Dictionary<string, string?>();
             var config = new ConfigurationBuilder().AddInMemoryCollection(valores).Build();
             // Estas acciones no usan Identity: basta con la configuración.
-            return new CuentaController(null!, null!, null!, NullLogger<CuentaController>.Instance, null!, null!, null!, config)
+            return new CuentaController(null!, null!, null!, NullLogger<CuentaController>.Instance, null!, null!, null!, config, null!, null!)
             {
                 ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
             };

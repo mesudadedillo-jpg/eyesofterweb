@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EyesofterWeb.Models;
+using EyesofterWeb.Servicios;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
@@ -224,10 +225,25 @@ namespace EyesofterWeb.Data
                 // La mayoría ya aceptó el aviso de privacidad (en la app o en la web).
                 db.Consentimientos.Add(new Consentimiento { UsuarioId = u.Id, VersionAviso = versionAviso, AceptadoEn = new DateTime(cicloInicio, 9, 1).AddDays(rnd.Next(0, 40)).ToUniversalTime(), Medio = rnd.NextDouble() < 0.7 ? "app" : "web" });
             }
-            foreach (var a in alumnos.Where(a => a.Nivel == NivelEducativo.Secundaria))
+            // Cómo entra cada alumno a la app, sin pedirle correo ni teléfono a ningún menor:
+            //  - la mayoría con la cuenta de su tutor (al entrar se elige "tutor" o "alumno"),
+            //  - algunos de secundaria con su propia cuenta (usuario y contraseña, sin correo),
+            //  - el resto no entra (su tutor ve todo).
+            foreach (var a in alumnos)
             {
-                await DbSeeder.CrearUsuarioAsync(userManager, logger, Correo(correoBase, $"mtn.alumno.{a.Matricula.ToLowerInvariant()}"), a.NombreCompleto, password, Roles.Alumno, u => u.AlumnoId = a.Id);
-                cuentas++;
+                var p = rnd.NextDouble();
+                var secundaria = a.Nivel == NivelEducativo.Secundaria;
+                if (secundaria && p < 0.40)
+                {
+                    string usuario;
+                    do usuario = $"{AccesoAlumnos.Slug(a.Nombre.Split(' ')[0])}.{AccesoAlumnos.Slug(a.Apellidos.Split(' ')[0])}{rnd.Next(10, 100)}";
+                    while (await userManager.FindByNameAsync(usuario) is not null);
+                    var cuenta = new ApplicationUser { UserName = usuario, NombreCompleto = a.NombreCompleto, AlumnoId = a.Id, Activo = true };
+                    var creada = await userManager.CreateAsync(cuenta, password);
+                    if (creada.Succeeded) { await userManager.AddToRoleAsync(cuenta, Roles.Alumno); cuentas++; }
+                    else logger.LogError("No se pudo crear la cuenta demo {Usuario}: {Errores}", usuario, string.Join("; ", creada.Errors.Select(e => e.Description)));
+                }
+                else if (p < (secundaria ? 0.80 : 0.65)) a.AccesoConCuentaTutor = true;
             }
             await db.SaveChangesAsync();
 
@@ -471,7 +487,8 @@ namespace EyesofterWeb.Data
 
         private static async Task SincronizarContrasenasAsync(ApplicationDbContext db, UserManager<ApplicationUser> userManager, ILogger logger, string password)
         {
-            var demo = await db.Users.Where(u => u.Email!.Contains(MarcaCorreo)).ToListAsync();
+            var alumnosDemo = db.Alumnos.IgnoreQueryFilters().Where(a => a.Matricula.StartsWith(PrefijoMatricula)).Select(a => (int?)a.Id);
+            var demo = await db.Users.Where(u => u.Email!.Contains(MarcaCorreo) || alumnosDemo.Contains(u.AlumnoId)).ToListAsync();
             var muestra = demo.FirstOrDefault();
             if (muestra is null || await userManager.CheckPasswordAsync(muestra, password)) return;
             foreach (var u in demo)

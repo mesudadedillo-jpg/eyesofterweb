@@ -16,9 +16,14 @@ namespace EyesofterWeb.Controllers
         private readonly Documentos _documentos;
         private readonly ILogger<HomeController> _logger;
         private readonly AlcanceEscuela _alcance;
+        private readonly PerfilActivo _perfil;
+        private readonly Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> _usuarios;
 
-        public HomeController(ApplicationDbContext db, Indicadores indicadores, Documentos documentos, ILogger<HomeController> logger, AlcanceEscuela alcance)
+        public HomeController(ApplicationDbContext db, Indicadores indicadores, Documentos documentos, ILogger<HomeController> logger, AlcanceEscuela alcance,
+            PerfilActivo perfil, Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> usuarios)
         {
+            _perfil = perfil;
+            _usuarios = usuarios;
             _alcance = alcance;
             _db = db;
             _indicadores = indicadores;
@@ -33,7 +38,13 @@ namespace EyesofterWeb.Controllers
         public async Task<IActionResult> Index(int? campanaId)
         {
             if (User.Identity?.IsAuthenticated != true) return View("Bienvenida");
-            if (User.IsInRole(Roles.Tutor)) return RedirectToAction("Index", "MisHijos");
+            if (User.IsInRole(Roles.Tutor))
+            {
+                // Cuenta compartida con algún hijo: primero "¿Quién va a usar EYESOFTER?".
+                var id = _usuarios.GetUserId(User);
+                if (id is not null && _perfil.Leer(id) is null) return RedirectToAction("ElegirPerfil", "Cuenta");
+                return RedirectToAction("Index", "MisHijos");
+            }
             // El especialista llega a su panel (dashboard): QR, citas y casos asociados.
             if (User.IsInRole(Roles.Especialista)) return RedirectToAction("Index", "Especialista");
             if (User.IsInRole(Roles.Alumno)) return View("Alumno");

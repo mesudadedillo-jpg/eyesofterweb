@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Security.Claims;
 using EyesofterWeb.Data;
 using EyesofterWeb.Models;
@@ -38,14 +39,19 @@ namespace EyesofterWeb.Tests
         {
             var servicios = new ServiceCollection();
             servicios.AddLogging();
+            servicios.AddDataProtection();
             servicios.AddHttpContextAccessor();
             servicios.AddSingleton(new CifradoDatos(CifradoDatos.ClaveDesarrollo));
             servicios.AddScoped<AlcanceEscuela>();
             var nombreBase = "pruebas-" + Guid.NewGuid();
             servicios.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(nombreBase));
-            servicios.AddIdentityCore<ApplicationUser>(o => o.User.RequireUniqueEmail = true)
+            // Igual que Program.cs: correo único, pero un alumno puede no tener correo.
+            servicios.AddIdentityCore<ApplicationUser>(o => o.User.RequireUniqueEmail = false)
                 .AddRoles<IdentityRole>()
-                .AddEntityFrameworkStores<ApplicationDbContext>();
+                .AddEntityFrameworkStores<ApplicationDbContext>()
+                .AddUserValidator<ValidadorCorreo>()
+                .AddDefaultTokenProviders();
+            servicios.AddScoped<AccesoAlumnos>();
             servicios.Configure<OpcionesEyesofter>(o => o.UrlWeb = "https://portal.ejemplo.mx/");
             servicios.AddScoped<Auditoria>();
             servicios.AddSingleton<ICorreo>(Correo);

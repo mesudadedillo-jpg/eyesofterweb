@@ -2,6 +2,7 @@ using System.Security.Claims;
 using EyesofterWeb.Data;
 using EyesofterWeb.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace EyesofterWeb.Seguridad
@@ -53,16 +54,35 @@ namespace EyesofterWeb.Seguridad
     public class FabricaClaimsEyesofter : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>
     {
         private readonly ApplicationDbContext _db;
+        private readonly PerfilActivo? _perfil;
 
         public FabricaClaimsEyesofter(UserManager<ApplicationUser> usuarios, RoleManager<IdentityRole> roles,
-            IOptions<IdentityOptions> opciones, ApplicationDbContext db) : base(usuarios, roles, opciones)
+            IOptions<IdentityOptions> opciones, ApplicationDbContext db, PerfilActivo? perfil = null) : base(usuarios, roles, opciones)
         {
             _db = db;
+            _perfil = perfil;
         }
 
         protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
         {
             var identidad = await base.GenerateClaimsAsync(user);
+            // Tutor que entró "como su hijo" (cuenta compartida): la sesión queda SOLO con el rol
+            // Alumno y el nombre del alumno. Se revisa en cada petición que el alumno siga siendo
+            // suyo y siga marcado "Entra con la cuenta de su tutor".
+            if (user.TutorId is int tutorId && _perfil?.Leer(user.Id) is int alumnoId && alumnoId > 0)
+            {
+                var alumno = await _db.Alumnos.IgnoreQueryFilters().AsNoTracking()
+                    .Where(a => a.Id == alumnoId && a.TutorId == tutorId && a.AccesoConCuentaTutor)
+                    .Select(a => new { a.Id, a.Nombre, a.Apellidos }).FirstOrDefaultAsync();
+                if (alumno is not null)
+                {
+                    foreach (var rol in identidad.FindAll(Options.ClaimsIdentity.RoleClaimType).ToList()) identidad.RemoveClaim(rol);
+                    identidad.AddClaim(new Claim(Options.ClaimsIdentity.RoleClaimType, Roles.Alumno));
+                    identidad.AddClaim(new Claim(PerfilActivo.ClaimAlumno, alumno.Id.ToString()));
+                    identidad.AddClaim(new Claim(AlcanceEscuela.ClaimNombre, $"{alumno.Nombre} {alumno.Apellidos}"));
+                    return identidad;
+                }
+            }
             if (user.AdministradorGlobal) identidad.AddClaim(new Claim(AlcanceEscuela.ClaimGlobal, "true"));
             if (user.TwoFactorEnabled) identidad.AddClaim(new Claim(AlcanceEscuela.ClaimDosPasos, "true"));
             // El nombre que se capturó al crear la cuenta. Como los claims se recalculan en cada
