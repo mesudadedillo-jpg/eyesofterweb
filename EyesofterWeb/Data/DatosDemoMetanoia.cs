@@ -33,6 +33,9 @@ namespace EyesofterWeb.Data
         private const string NombreCampana = "Campaña de salud visual · otoño 2026";
         private const string NombreCampanaAnterior = "Campaña de salud visual · primavera 2026";
 
+        /// <summary>Alumnos por grupo de secundaria (los de primaria van de 12 a 16, al azar).</summary>
+        public const int AlumnosPorGrupoSecundaria = 6;
+
         public sealed record Resumen(int Tutores, int Alumnos, int Tamizajes, int Casos, int Citas, int Comprobantes, int Cuentas);
 
         private static readonly string[] NombresNina = { "Ximena", "Valentina", "Regina", "Sofía", "Camila", "Renata", "Fernanda", "Natalia", "Mariana", "Daniela", "Isabella", "Victoria", "Andrea", "Paola", "Lucía", "Ana Paula", "Valeria", "Romina", "Itzel", "Montserrat", "Abril", "Jimena", "Emilia", "Alejandra", "Guadalupe", "Citlali", "Danna", "Arantza" };
@@ -105,8 +108,9 @@ namespace EyesofterWeb.Data
             // ---------- Grupos escolares (se reutilizan si la escuela ya los tiene) ----------
             var grupos = await db.GruposEscolares.IgnoreQueryFilters().Where(g => g.PlantelId == escuela.Id && g.CicloEscolar == ciclo && g.Activo).ToListAsync();
             var plan = new List<(NivelEducativo Nivel, int Grado, string Letra)>();
-            for (var g = 1; g <= 6; g++) foreach (var l in new[] { "A", "B" }) plan.Add((NivelEducativo.Primaria, g, l));
-            for (var g = 1; g <= 3; g++) foreach (var l in new[] { "A", "B" }) plan.Add((NivelEducativo.Secundaria, g, l));
+            // Escuela pequeña: un solo grupo (A) por grado. Primaria de 12 a 16 alumnos, secundaria de 6.
+            for (var g = 1; g <= 6; g++) plan.Add((NivelEducativo.Primaria, g, "A"));
+            for (var g = 1; g <= 3; g++) plan.Add((NivelEducativo.Secundaria, g, "A"));
             var d = 0;
             foreach (var (nivel, grado, letra) in plan)
                 if (!grupos.Any(x => x.Nivel == nivel && x.Grado == grado && x.Letra == letra))
@@ -143,12 +147,12 @@ namespace EyesofterWeb.Data
             foreach (var g in plan)
             {
                 var grupo = grupos.First(x => x.Nivel == g.Nivel && x.Grado == g.Grado && x.Letra == g.Letra);
-                var cupo = rnd.Next(7, 10);
+                var cupo = g.Nivel == NivelEducativo.Primaria ? rnd.Next(12, 17) : AlumnosPorGrupoSecundaria;
                 for (var i = 0; i < cupo; i++)
                 {
                     // ~1 de cada 5 alumnos es hermano de alguien ya inscrito.
                     (Tutor Tutor, string Apellido1, string Apellido2, List<Alumno> Hijos) familia;
-                    if (familias.Count > 10 && rnd.NextDouble() < 0.2)
+                    if (familias.Count > 5 && rnd.NextDouble() < 0.2)
                         familia = familias[rnd.Next(familias.Count)];
                     else
                     {

@@ -202,8 +202,8 @@ directorio de clínicas con la leyenda "(ficticia)".
 Con `DEMO_METANOIA_PASSWORD`, el portal llena **una sola vez** la escuela cuyo nombre contiene "METANOIA"
 con datos inventados pero realistas, para mostrar el sistema mientras la escuela está de vacaciones:
 
-- Grupos de 1.° a 6.° de primaria y 1.° a 3.° de secundaria (A y B), 7 a 9 alumnos por grupo (≈145), con hermanos.
-- Un tutor por familia (≈120), todos con cuenta de Tutor y aviso de privacidad aceptado; los alumnos de secundaria con cuenta de Alumno.
+- Un solo grupo (A) por grado: primaria de 1.° a 6.° con 12 a 16 alumnos al azar, secundaria de 1.° a 3.° con 6 cada uno (≈100 alumnos), con hermanos.
+- Un tutor por familia (≈75), todos con cuenta de Tutor y aviso de privacidad aceptado; los alumnos de secundaria con cuenta de Alumno.
 - Campañas de otoño 2026 (≈90 % evaluado: 71 % verde, 19 % amarillo, 10 % rojo) y primavera 2026.
 - Casos en todas las etapas: abiertos, con pase y cita solicitada o confirmada, con receta por revisar o rechazada, y cerrados con atención.
 - Notificaciones de resultado para los tutores y avisos de citas y comprobantes para Enfermería, marcadas como **ya enviadas**: nunca se manda un correo, push ni SMS.
