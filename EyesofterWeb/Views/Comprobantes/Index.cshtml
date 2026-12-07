@@ -1,6 +1,7 @@
 @model List<EyesofterWeb.Controllers.ComprobantesController.Fila>
 @{
     ViewData["Title"] = "Comprobantes";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var estado = (EstadoComprobante)ViewBag.Estado;
 }
 <h1 class="h3">Comprobantes y recetas</h1>

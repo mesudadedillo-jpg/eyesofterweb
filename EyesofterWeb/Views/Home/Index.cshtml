@@ -2,6 +2,7 @@
 @using System.Globalization
 @{
     ViewData["Title"] = "Dashboard";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var urgentes = (List<Caso>)ViewBag.CasosUrgentes;
 
     // Nombre y rol para el saludo del hero (lo mismo que muestra el menú de la cuenta).

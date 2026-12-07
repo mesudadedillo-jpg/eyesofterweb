@@ -97,9 +97,20 @@ namespace EyesofterWeb.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (caso is null) return NotFound();
 
-            // C-RC-07: queda registrado quién consultó el expediente.
-            _auditoria.Registrar("VER_EXPEDIENTE", "Caso", caso.Id, caso.Folio);
-            await _db.SaveChangesAsync();
+            // C-RC-07: queda registrado quién consultó el expediente. Si la misma persona ya lo
+            // consultó en los últimos 15 minutos no se repite: la página abierta se actualiza sola
+            // cada pocos segundos (en-vivo.js) y llenaría la bitácora. No depende de ningún
+            // encabezado de la petición, así que no sirve para consultar sin dejar rastro.
+            var usuario = User.Identity?.Name;
+            var desde = DateTime.UtcNow.AddMinutes(-15);
+            var folioId = caso.Id.ToString();
+            bool yaRegistrado = await _db.Auditoria.AnyAsync(r => r.Accion == "VER_EXPEDIENTE" && r.Entidad == "Caso"
+                && r.EntidadId == folioId && r.Usuario == usuario && r.Fecha >= desde);
+            if (!yaRegistrado)
+            {
+                _auditoria.Registrar("VER_EXPEDIENTE", "Caso", caso.Id, caso.Folio);
+                await _db.SaveChangesAsync();
+            }
 
             var (puede, motivo) = await _expedientes.PuedeCerrarAsync(caso.Id);
             return View(new CasoDetalleViewModel

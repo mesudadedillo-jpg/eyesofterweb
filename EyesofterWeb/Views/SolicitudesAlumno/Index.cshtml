@@ -1,6 +1,7 @@
 @model List<SolicitudAlumno>
 @{
     ViewData["Title"] = "Solicitudes de alumnos";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var estado = (EstadoSolicitudAlumno)ViewBag.Estado;
 }
 @* Bandeja de Dirección: alumnos que los tutores dieron de alta en la app. Pestañas por estado,

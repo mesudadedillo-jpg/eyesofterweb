@@ -1,6 +1,7 @@
 @model List<Alumno>
 @{
     ViewData["Title"] = "Mis hijos";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var accesos = (Dictionary<int, EyesofterWeb.Servicios.AccesoAlumnos.Estado>)ViewBag.Accesos;
     var sugerencias = (Dictionary<int, string>)ViewBag.Sugerencias;
     var sinAcceso = new EyesofterWeb.Servicios.AccesoAlumnos.Estado(false, null, null);

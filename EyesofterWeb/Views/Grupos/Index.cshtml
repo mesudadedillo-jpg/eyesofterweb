@@ -1,6 +1,7 @@
 @model List<EyesofterWeb.Controllers.GruposController.FilaGrupo>
 @{
     ViewData["Title"] = "Grupos";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var esAdmin = User.IsInRole(Roles.Administrador);
     var escuelas = (List<Plantel>)ViewBag.Escuelas;
     var plantelId = (int)ViewBag.PlantelId;

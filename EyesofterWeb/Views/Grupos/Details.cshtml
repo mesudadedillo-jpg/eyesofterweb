@@ -1,6 +1,7 @@
 @model GrupoEscolar
 @{
     ViewData["Title"] = $"Grupo {Model.Nombre}";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var esAdmin = User.IsInRole(Roles.Administrador);
     var candidatos = (List<Alumno>)ViewBag.Candidatos;
     var alumnos = Model.Alumnos.Where(a => !Model.Activo || !a.Egresado).ToList();

@@ -2,6 +2,7 @@
 @{ var controladorAcceso = "Alumnos"; }
 @{
     ViewData["Title"] = "Alumno";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var esAdmin = User.IsInRole(Roles.Administrador);
     var puedeEditar = esAdmin || User.IsInRole(Roles.Enfermeria);
     var tieneCasoActivo = Model.Casos.Any(c => c.Estado != EstadoCaso.Cerrado);

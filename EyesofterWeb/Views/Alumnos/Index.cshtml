@@ -1,6 +1,7 @@
 @model IEnumerable<Alumno>
 @{
     ViewData["Title"] = "Alumnos";
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var esAdmin = User.IsInRole(Roles.Administrador);
     var puedeEditar = esAdmin || User.IsInRole(Roles.Enfermeria);
     var nivelSel = ViewBag.Nivel as NivelEducativo?;

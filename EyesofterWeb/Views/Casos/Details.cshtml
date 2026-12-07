@@ -2,6 +2,7 @@
 @{
     var c = Model.Caso;
     ViewData["Title"] = "Caso " + c.Folio;
+    ViewData["EnVivo"] = true; // en-vivo.js: se actualiza sola con cambios de la app y el escritorio
     var esAdmin = User.IsInRole(Roles.Administrador);
     var cerrado = c.Estado == EstadoCaso.Cerrado;
 }

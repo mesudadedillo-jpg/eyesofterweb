@@ -142,7 +142,17 @@
 
     <main id="contenido" class="container flex-grow-1 py-4" role="main" tabindex="-1">
         <partial name="_Alertas" />
-        @RenderBody()
+        @* Páginas de consulta con ViewData["EnVivo"] = true: en-vivo.js vuelve a pedir esta parte
+           cada pocos segundos y la reemplaza si cambió (cambios hechos desde la app o el escritorio).
+           Los avisos (_Alertas) quedan fuera para que no desaparezcan con la actualización. *@
+        @if (ViewData["EnVivo"] is true && autenticado)
+        {
+            <div data-en-vivo>@RenderBody()</div>
+        }
+        else
+        {
+            @RenderBody()
+        }
     </main>
 
     @if (autenticado)
@@ -174,6 +184,10 @@
     <script src="~/js/carga.js" asp-append-version="true"></script>
     @* Animaciones del portal (contadores, entrada al hacer scroll, carrusel). Archivo propio: cumple la CSP script-src 'self'. *@
     <script src="~/js/animaciones.js" asp-append-version="true"></script>
+    @if (ViewData["EnVivo"] is true && autenticado)
+    {
+        <script src="~/js/en-vivo.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
