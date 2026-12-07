@@ -8,6 +8,8 @@ import com.example.eyesofterapp.data.network.EyesApi
 import com.example.eyesofterapp.data.network.ResultadoRed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,17 +61,26 @@ class MisAlumnosViewModel(
 
     init {
         refrescar()
+        // Cada 15 s se vuelve a consultar en silencio: si Dirección aprueba la solicitud en el
+        // portal, el alumno pasa de "En revisión" a aprobado sin que el tutor tenga que recargar.
+        // No se consulta mientras el tutor llena el formulario. Termina al cancelar el scope (cerrar sesión).
+        scope.launch {
+            while (isActive) {
+                delay(15_000)
+                if (!_state.value.formularioAbierto) refrescar(silencioso = true)
+            }
+        }
     }
 
-    fun refrescar() {
+    fun refrescar(silencioso: Boolean = false) {
         scope.launch {
-            _state.update { it.copy(cargando = true) }
+            if (!silencioso) _state.update { it.copy(cargando = true) }
             val solicitudes = api.solicitudesAlumno()
             val planteles = if (_state.value.planteles.isEmpty()) api.planteles() else null
             _state.update { s ->
                 var nuevo = s.copy(cargando = false)
                 if (solicitudes is ResultadoRed.Exito) nuevo = nuevo.copy(solicitudes = solicitudes.data)
-                else nuevo = nuevo.copy(error = solicitudes.aMensajeUsuario())
+                else if (!silencioso) nuevo = nuevo.copy(error = solicitudes.aMensajeUsuario()) // en silencio no se molesta con errores de red
                 if (planteles is ResultadoRed.Exito) {
                     val unica = planteles.data.singleOrNull()?.id
                     nuevo = nuevo.copy(planteles = planteles.data, form = nuevo.form.copy(plantelId = nuevo.form.plantelId ?: unica))

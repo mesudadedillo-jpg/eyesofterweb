@@ -70,7 +70,8 @@ data class PanelUiState(
  *  - Alumno: sus resultados. Otros: solo la bandeja.
  *
  * La bandeja se revisa cada [intervaloRevisionMs] (5 s, C-RC-02) con la app abierta, y
- * siempre al iniciar sesión (M-RFNN-04). Si llega algo nuevo, se recargan los datos.
+ * siempre al iniciar sesión (M-RFNN-04). Si llega algo nuevo se recargan los datos, y de todos
+ * modos se recargan cada 15 s para ver lo que cambió en la web o el escritorio sin aviso.
  * Sin conexión, se muestra lo guardado (M-RFNN-01, M-RFNN-03) y los comprobantes quedan
  * en cola hasta que vuelva la red (M-RFNN-02).
  *
@@ -90,6 +91,9 @@ class PanelViewModel(
     private val _state = MutableStateFlow(PanelUiState(consentimientoPendiente = requiereConsentimiento && rol == Role.CLIENTE))
     val state: StateFlow<PanelUiState> = _state.asStateFlow()
 
+    /** Cada cuántas revisiones de la bandeja se recargan también los datos (3 × 5 s = 15 s). */
+    private val vueltasEntreRecargas = 3
+
     private val esPersonal = rol == Role.ADMINISTRADOR || rol == Role.SUPERVISOR
     private val tieneExpediente = rol == Role.CLIENTE || rol == Role.ALUMNO
     private var revision: Job? = null
@@ -103,14 +107,19 @@ class PanelViewModel(
         _state.update { it.copy(pendientesDeEnvio = almacen.cola(usuarioId)) }
         if (_state.value.consentimientoPendiente) cargarConsentimiento() else refrescar()
         revision = viewModelScope.launch {
+            var vueltas = 0
             while (isActive) {
                 delay(intervaloRevisionMs)
                 if (_state.value.consentimientoPendiente) continue
+                vueltas++
                 val antes = _state.value.bandeja.notificaciones.firstOrNull()?.id
                 val ok = refrescarBandeja()
                 val despues = _state.value.bandeja.notificaciones.firstOrNull()?.id
-                if (ok && antes != null && despues != antes) refrescarDatos() // llegó algo nuevo
-                if (ok && _state.value.sinConexion) refrescarDatos() // volvió la conexión
+                // Se recargan los datos si llegó un aviso nuevo, si volvió la conexión, o cada
+                // [vueltasEntreRecargas] vueltas (15 s): así se ven también los cambios que no generan
+                // aviso, por ejemplo un expediente actualizado desde la web o el escritorio.
+                val toca = vueltas % vueltasEntreRecargas == 0
+                if (ok && ((antes != null && despues != antes) || _state.value.sinConexion || toca)) refrescarDatos()
                 if (ok) enviarCola()
             }
         }
