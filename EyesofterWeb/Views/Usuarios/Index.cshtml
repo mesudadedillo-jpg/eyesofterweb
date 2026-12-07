@@ -38,7 +38,7 @@
                         <form asp-action="CambiarActivo" asp-route-id="@u.Id" method="post" class="d-inline" data-confirmar="@(u.Activo ? "¿Desactivar esta cuenta? No podrá entrar ni en la web ni en la app." : "¿Reactivar esta cuenta?")">
                             <button class="btn btn-sm @(u.Activo ? "btn-outline-danger" : "btn-outline-success")">@(u.Activo ? "Desactivar" : "Activar")</button>
                         </form>
-                        <form asp-action="Eliminar" asp-route-id="@u.Id" method="post" class="d-inline" data-confirmar="¿ELIMINAR DEFINITIVAMENTE la cuenta de @u.Correo? Ya no podrá entrar en la web, la app ni el escritorio y no se puede deshacer. Sus expedientes (tutor, alumno, tamizajes, casos) se conservan. Si solo quieres quitarle el acceso por un tiempo, usa «Desactivar».">
+                        <form asp-action="Eliminar" asp-route-id="@u.Id" method="post" class="d-inline" data-confirmar-boton="Sí, eliminar cuenta" data-confirmar="¿Eliminar definitivamente la cuenta de @u.Correo? Ya no podrá entrar en la web, la app ni el escritorio y no se puede deshacer. Sus expedientes (tutor, alumno, tamizajes, casos) se conservan. Si solo quieres quitarle el acceso por un tiempo, usa «Desactivar».">
                             <button class="btn btn-sm btn-danger" title="Borra la cuenta de acceso; no borra expedientes">Eliminar</button>
                         </form>
                     </td>

@@ -35,11 +35,116 @@ document.addEventListener('input', function (e) {
     reiniciar();
 })();
 
-// Confirmación antes de acciones irreversibles: <form data-confirmar="¿Seguro?">
-document.addEventListener('submit', function (e) {
-    var mensaje = e.target.dataset && e.target.dataset.confirmar;
-    if (mensaje && !window.confirm(mensaje)) e.preventDefault();
-});
+// Confirmación antes de acciones irreversibles: <form data-confirmar="¿Seguro? Detalle…">
+//
+// Antes usaba window.confirm(), que abre la caja del NAVEGADOR ("eyesofterweb-production… dice"),
+// con su estilo y sin el diseño del portal. Ahora se muestra una ventana modal de Bootstrap dentro
+// de la página. Cómo funciona:
+//   1. Al enviar un formulario con data-confirmar, se DETIENE el envío y se abre la modal.
+//   2. La primera oración (hasta el "?") es el título; el resto, la explicación.
+//   3. "Confirmar" marca el formulario como confirmado y lo vuelve a enviar (con el mismo botón,
+//      por si el botón lleva name/value). Esta vez el envío pasa, y carga.js muestra el indicador.
+//   4. "Cancelar", Esc o clic fuera: no pasa nada.
+// Si el botón que envía es rojo (btn-danger / btn-outline-danger) la modal también va en rojo.
+// Opcional: data-confirmar-boton="Sí, eliminar" cambia el texto del botón.
+// Si Bootstrap no cargó, se usa window.confirm() como antes, para no perder la confirmación.
+(function () {
+    var modal = null, partes = null, alConfirmar = null;
+
+    function crearModal() {
+        // Se arma con el DOM (textContent), nunca con innerHTML: el mensaje puede traer un
+        // correo u otro dato escrito por alguien y así no puede inyectar HTML.
+        var raiz = document.createElement('div');
+        raiz.className = 'modal fade modal-confirmar';
+        raiz.tabIndex = -1;
+        raiz.setAttribute('aria-hidden', 'true');
+        raiz.setAttribute('aria-labelledby', 'confirmarTitulo');
+        var dialogo = document.createElement('div');
+        dialogo.className = 'modal-dialog modal-dialog-centered';
+        var contenido = document.createElement('div');
+        contenido.className = 'modal-content';
+        var cuerpo = document.createElement('div');
+        cuerpo.className = 'modal-body';
+        var icono = document.createElement('div');
+        icono.className = 'confirmar-icono';
+        icono.setAttribute('aria-hidden', 'true');
+        var i = document.createElement('i');
+        icono.appendChild(i);
+        var titulo = document.createElement('h2');
+        titulo.className = 'confirmar-titulo';
+        titulo.id = 'confirmarTitulo';
+        var texto = document.createElement('p');
+        texto.className = 'confirmar-texto';
+        cuerpo.append(icono, titulo, texto);
+        var pie = document.createElement('div');
+        pie.className = 'modal-footer';
+        var cancelar = document.createElement('button');
+        cancelar.type = 'button';
+        cancelar.className = 'btn btn-outline-secondary';
+        cancelar.setAttribute('data-bs-dismiss', 'modal');
+        cancelar.textContent = 'Cancelar';
+        var aceptar = document.createElement('button');
+        aceptar.type = 'button';
+        aceptar.className = 'btn btn-primary';
+        pie.append(cancelar, aceptar);
+        contenido.append(cuerpo, pie);
+        dialogo.appendChild(contenido);
+        raiz.appendChild(dialogo);
+        document.body.appendChild(raiz);
+
+        aceptar.addEventListener('click', function () {
+            var accion = alConfirmar;
+            alConfirmar = null;
+            bootstrap.Modal.getOrCreateInstance(raiz).hide();
+            if (accion) accion();
+        });
+        // Al abrir, el foco va a "Cancelar": un Enter por accidente no borra nada.
+        raiz.addEventListener('shown.bs.modal', function () { cancelar.focus(); });
+
+        partes = { icono: i, caja: icono, titulo: titulo, texto: texto, aceptar: aceptar };
+        return raiz;
+    }
+
+    function separar(mensaje) {
+        // "¿Eliminar X? Ya no podrá…" → título "¿Eliminar X?" y texto "Ya no podrá…".
+        var corte = mensaje.indexOf('?');
+        if (corte === -1 || corte === mensaje.length - 1) return { titulo: mensaje, texto: '' };
+        return { titulo: mensaje.slice(0, corte + 1).trim(), texto: mensaje.slice(corte + 1).trim() };
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        var mensaje = form.dataset && form.dataset.confirmar;
+        if (!mensaje) return;
+        if (form.dataset.confirmado === '1') { delete form.dataset.confirmado; return; }   // ya se confirmó
+        e.preventDefault();
+        var boton = e.submitter && e.submitter.form === form ? e.submitter : null;
+
+        if (!window.bootstrap || !bootstrap.Modal) {                    // respaldo sin Bootstrap
+            if (window.confirm(mensaje)) { form.dataset.confirmado = '1'; form.requestSubmit(boton || undefined); }
+            return;
+        }
+
+        modal = modal || crearModal();
+        var peligro = !!(boton && /\bbtn-(outline-)?danger\b/.test(boton.className));
+        var t = separar(mensaje);
+        partes.titulo.textContent = t.titulo;
+        partes.texto.textContent = t.texto;
+        partes.texto.hidden = !t.texto;
+        partes.caja.classList.toggle('peligro', peligro);
+        partes.icono.className = peligro ? 'bi bi-exclamation-triangle' : 'bi bi-question-circle';
+        partes.aceptar.className = peligro ? 'btn btn-danger' : 'btn btn-primary';
+        partes.aceptar.textContent = form.dataset.confirmarBoton || (peligro ? 'Sí, continuar' : 'Confirmar');
+
+        alConfirmar = function () {
+            form.dataset.confirmado = '1';
+            // requestSubmit vuelve a lanzar 'submit' (validaciones, carga.js) y conserva el botón.
+            if (form.requestSubmit) form.requestSubmit(boton || undefined);
+            else form.submit();
+        };
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    });
+})();
 
 // Grados según el nivel: <select|input data-grados-segun="#idDelNivel">.
 // Primaria va de 1° a 6°; secundaria solo de 1° a 3° (misma regla que GrupoEscolar.GradoMaximo).
