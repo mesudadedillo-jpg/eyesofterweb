@@ -1,0 +1,49 @@
+# Construye la imagen del portal (la misma que usa Render) y la arranca con los límites del plan
+# gratis (512 MB y 0.1 de CPU) contra un PostgreSQL 18 con TLS, como el de Neon.
+# Todos los secretos de aquí son de prueba y se generan en cada corrida.
+name: Imagen del portal
+
+on:
+  push:
+    paths: ["Dockerfile", "EyesofterWeb/**", ".github/workflows/imagen.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir la imagen
+        run: docker build -t eyesofter-portal .
+      - name: PostgreSQL 18 con TLS
+        run: |
+          docker network create red
+          mkdir tls && openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=base -keyout tls/server.key -out tls/server.crt
+          sudo chown 999:999 tls/* && sudo chmod 600 tls/server.key
+          docker run -d --name base --network red -e POSTGRES_PASSWORD=prueba -e POSTGRES_DB=eyesofter -v "$PWD/tls:/tls:ro" \
+            postgres:18 -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tls/server.key
+          for i in $(seq 30); do docker exec base pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+      - name: Arrancar con 512 MB y 0.1 de CPU (base vacía y con datos de prueba)
+        run: |
+          docker run -d --name portal --network red -p 10000:10000 --memory 512m --memory-swap 512m --cpus 0.1 \
+            -e RENDER=true -e PORT=10000 -e DOTNET_gcServer=0 -e EYESOFTER_CLAVE_DATOS="$(openssl rand -base64 32)" \
+            -e DATABASE_URL="postgresql://postgres:prueba@base/eyesofter?sslmode=require&channel_binding=require" \
+            -e ADMIN_CORREO=direccion@prueba.mx -e ADMIN_PASSWORD=Prueba12345 \
+            -e CUENTAS_PRUEBA_PASSWORD=Prueba12345 -e DEMO_METANOIA_PASSWORD=Prueba12345 eyesofter-portal
+          inicio=$SECONDS
+          for i in $(seq 900); do [ "$(docker inspect -f '{{.State.Running}}' portal)" = true ] || break; r=$(curl -s -m 5 localhost:10000/salud || true); [ -n "$r" ] && break; sleep 1; done
+          echo "::notice::primer arranque, /salud respondió a los $((SECONDS-inicio)) s: $r"
+          echo "$r" | grep '"status":"ok"'
+          echo "::notice::cuentas creadas: $(docker exec base psql -U postgres -d eyesofter -Atc 'select count(*) from asp_net_users')"
+          docker restart portal; inicio=$SECONDS
+          for i in $(seq 400); do r=$(curl -s -m 5 localhost:10000/salud || true); [ -n "$r" ] && break; sleep 1; done
+          echo "::notice::despertar con la base ya creada: $((SECONDS-inicio)) s: $r"
+          echo "::notice::memoria: $(docker stats --no-stream --format '{{.MemUsage}}' portal)"
+          [ "$(docker inspect -f '{{.State.OOMKilled}} {{.State.Running}}' portal)" = "false true" ]
+      - name: Registro del portal
+        if: always()
+        run: docker logs portal 2>&1 | tail -80
