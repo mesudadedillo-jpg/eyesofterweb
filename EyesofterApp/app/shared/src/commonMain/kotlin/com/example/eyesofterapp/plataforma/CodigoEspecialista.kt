@@ -6,7 +6,7 @@ import com.example.eyesofterapp.data.network.URL_PORTAL
  * Revisa el texto que leyó la cámara al escanear el QR del especialista.
  *
  * El QR que genera el especialista en el portal lleva una dirección como:
- *     https://eyesofterweb-production.up.railway.app/Pases/Compartir?codigo=K7M2Q9XRT4HW8NBC3PZD6FJYEA
+ *     https://eyesofter-portal.onrender.com/Pases/Compartir?codigo=K7M2Q9XRT4HW8NBC3PZD6FJYEA
  *
  * Por SEGURIDAD la app solo abre direcciones de NUESTRO portal (URL_PORTAL) y de esa página:
  * un QR pegado por otra persona podría llevar a una página falsa que pida la contraseña.

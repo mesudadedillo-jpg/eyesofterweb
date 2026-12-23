@@ -34,7 +34,7 @@ class AuthViewModel(
         despertarServidor()
     }
 
-    // Railway puede tardar en "despertar" el servidor: se le hace un ping al abrir la app.
+    // Render duerme el servidor gratis y tarda en "despertar": se le hace un ping al abrir la app.
     private fun despertarServidor() {
         viewModelScope.launch {
             try {
@@ -114,12 +114,12 @@ class AuthViewModel(
             }
 
             // Timeout o servidor dormido: se pregunta a /salud y se reintenta una vez con más tiempo.
-            _state.update { it.copy(error = "Verificando disponibilidad del servidor...") }
+            _state.update { it.copy(error = "El servidor está despertando. Puede tardar cerca de un minuto...") }
             val salud = opticasApi?.verificarSalud() ?: ResultadoRed.SinConexion
 
             if (salud is ResultadoRed.Exito) {
                 _state.update { it.copy(error = "Conectando con el servidor...") }
-                val segundo = loginUseCase(username, password, timeoutMs = 8000L, codigo = codigo)
+                val segundo = loginUseCase(username, password, timeoutMs = 20_000L, codigo = codigo)
                 segundo.getOrNull()?.let { exito(it); return@launch }
                 val mensaje = when (val e = segundo.exceptionOrNull()) {
                     is RequiereCodigoException -> {

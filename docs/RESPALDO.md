@@ -45,7 +45,8 @@ Si un respaldo falla, GitHub manda un correo al dueño del repositorio.
 
 ## 2. Respaldo manual
 
-Requiere el cliente de PostgreSQL (versión igual o mayor que la del servidor) y GnuPG.
+Requiere el cliente de PostgreSQL (versión igual o mayor que la del servidor; la base de producción es
+**PostgreSQL 18**) y GnuPG.
 
 ```bash
 pg_dump "<DATABASE_PUBLIC_URL>" --format=custom --no-owner --no-privileges --file=eyesofter.dump

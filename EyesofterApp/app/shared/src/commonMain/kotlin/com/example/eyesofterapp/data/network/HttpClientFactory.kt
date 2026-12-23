@@ -27,7 +27,8 @@ object HttpClientFactory {
 
 
         install(HttpTimeout) {
-            requestTimeoutMillis = 15_000
+            requestTimeoutMillis = ESPERA_SERVIDOR_MS // el servidor gratis puede estar despertando
+            socketTimeoutMillis = ESPERA_SERVIDOR_MS
             connectTimeoutMillis = 10_000
         }
 

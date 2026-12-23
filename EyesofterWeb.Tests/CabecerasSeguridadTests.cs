@@ -48,7 +48,7 @@ namespace EyesofterWeb.Tests
             var csp = ctx.Response.Headers.ContentSecurityPolicy.ToString();
 
             Assert.Contains("script-src 'self' 'wasm-unsafe-eval';", csp);
-            Assert.Contains("https://eyesofter-api.up.railway.app", csp);
+            Assert.Contains("https://eyesofter-api.onrender.com", csp);
             Assert.Contains("frame-ancestors 'none'", csp);
             Assert.DoesNotContain("'unsafe-eval'", csp.Replace("'wasm-unsafe-eval'", ""));
             Assert.Contains("geolocation=(self)", ctx.Response.Headers["Permissions-Policy"].ToString());

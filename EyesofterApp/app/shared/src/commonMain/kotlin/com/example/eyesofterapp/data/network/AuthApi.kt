@@ -28,7 +28,7 @@ class AuthApi(private val client: HttpClient) {
      * POST /api/login/google con el ID token que dio Google. Mismas respuestas que /api/login,
      * más las claves GOOGLE_* (por ejemplo GOOGLE_SIN_CUENTA), cuyo mensaje se muestra tal cual.
      */
-    suspend fun loginGoogle(request: LoginGoogleRequestDto, timeoutMs: Long = 8000L): ResultadoRed<LoginResponseDto> =
+    suspend fun loginGoogle(request: LoginGoogleRequestDto, timeoutMs: Long = ESPERA_SERVIDOR_MS): ResultadoRed<LoginResponseDto> =
         autenticar("/api/login/google", timeoutMs) { setBody(request) }
 
     /** Lo común de los dos inicios de sesión: envío, tiempo límite y traducción de errores. */
@@ -43,7 +43,8 @@ class AuthApi(private val client: HttpClient) {
                 cuerpo()
                 timeout {
                     requestTimeoutMillis = timeoutMs
-                    connectTimeoutMillis = timeoutMs
+                    connectTimeoutMillis = minOf(timeoutMs, 10_000L)
+                    socketTimeoutMillis = timeoutMs
                 }
             }
 
@@ -99,7 +100,7 @@ class AuthApi(private val client: HttpClient) {
     suspend fun entrarComo(tokenTutor: String, alumnoId: Int): ResultadoRed<LoginResponseDto> = try {
         val r = client.post("/api/login/perfil") {
             bearerAuth(tokenTutor); contentType(ContentType.Application.Json); setBody(PerfilEntradaDto(alumnoId))
-            timeout { requestTimeoutMillis = 10_000; connectTimeoutMillis = 10_000 }
+            timeout { requestTimeoutMillis = ESPERA_SERVIDOR_MS; connectTimeoutMillis = 10_000 }
         }
         if (r.status.isSuccess()) ResultadoRed.Exito(r.body<LoginResponseDto>())
         else {

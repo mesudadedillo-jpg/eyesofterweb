@@ -23,7 +23,7 @@ namespace EyesofterWeb.Seguridad
         public const string PoliticaAppWeb =
             "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
             "img-src 'self' data: blob: https:; font-src 'self' data:; " +
-            "connect-src 'self' https://eyesofter-api.up.railway.app https://nominatim.openstreetmap.org " +
+            "connect-src 'self' https://eyesofter-api.onrender.com https://nominatim.openstreetmap.org " +
             "https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee; " +
             "worker-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'";
 

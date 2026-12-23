@@ -44,7 +44,7 @@
 
 | Entorno | URL |
 |---|---|
-| Producción (Railway) | `https://eyesofter-api.up.railway.app` |
+| Producción (Render) | `https://eyesofter-api.onrender.com` |
 | Local, desde la misma computadora | `http://localhost:8080` |
 | Local, desde el emulador de Android | `http://10.0.2.2:8080` |
 

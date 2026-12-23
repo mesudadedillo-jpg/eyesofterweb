@@ -1,0 +1,64 @@
+# EYESOFTER en el plan GRATIS de Render, con la base en Neon (también gratis).
+# Pasos: docs/RENDER.md. Aquí no va ningún secreto: "sync: false" hace que Render lo pida al crear.
+#
+# Los dos servicios se despliegan desde la rama "render-neon". Cuando esa rama se fusione a main
+# en los dos repositorios, cambia "branch" a main aquí abajo.
+services:
+  # ---------- Portal web (ASP.NET Core) ----------
+  - type: web
+    name: eyesofter-portal
+    runtime: docker
+    plan: free
+    region: virginia
+    repo: https://github.com/mesudadedillo-jpg/eyesofterweb
+    branch: render-neon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /salud
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL            # Neon, conexión directa (sin "-pooler")
+        sync: false
+      - key: EYESOFTER_CLAVE_DATOS   # la MISMA de Railway: sin ella no se leen los datos cifrados
+        sync: false
+      - key: ADMIN_CORREO
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: Eyesofter__UrlWeb
+        value: https://eyesofter-portal.onrender.com
+      - key: Eyesofter__UrlApi
+        value: https://eyesofter-api.onrender.com
+      - key: DOTNET_gcServer         # menos memoria: el plan gratis da 512 MB
+        value: "0"
+
+  # ---------- Servidor de la app y del escritorio (Ktor) ----------
+  - type: web
+    name: eyesofter-api
+    runtime: docker
+    plan: free
+    region: virginia
+    repo: https://github.com/mesudadedillo-jpg/eyesofterandroid
+    branch: render-neon
+    dockerfilePath: ./Dockerfile
+    # 512 MB en total: la mitad para Java, el resto para lo que usa fuera del heap.
+    # SerialGC y TieredStopAtLevel=1 gastan menos memoria y arrancan antes.
+    dockerCommand: java -XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -jar eyesofter-backend.jar
+    healthCheckPath: /salud
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: eyesofter-portal
+          envVarKey: DATABASE_URL
+      - key: EYESOFTER_CLAVE_DATOS
+        fromService:
+          type: web
+          name: eyesofter-portal
+          envVarKey: EYESOFTER_CLAVE_DATOS
+      - key: JWT_SECRET              # el de Railway, para no cerrar las sesiones abiertas
+        sync: false
+      - key: CREAR_ESQUEMA           # las tablas las crea el portal; así no chocan al arrancar juntos
+        value: "false"
+      - key: URL_PORTAL
+        value: https://eyesofter-portal.onrender.com
