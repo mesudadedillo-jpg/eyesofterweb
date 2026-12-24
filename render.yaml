@@ -24,6 +24,18 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: CUENTAS_PRUEBA_PASSWORD
+        sync: false
+      - key: DEMO_METANOIA_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: CORREO_REMITENTE
+        sync: false
       - key: Eyesofter__UrlWeb
         value: https://eyesofter-portal.onrender.com
       - key: Eyesofter__UrlApi
@@ -56,8 +68,20 @@ services:
           type: web
           name: eyesofter-portal
           envVarKey: EYESOFTER_CLAVE_DATOS
-      - key: JWT_SECRET              # el de Railway, para no cerrar las sesiones abiertas
+      - key: JWT_SECRET              # Render crea uno nuevo: solo hay que volver a iniciar sesión en la app
+        generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
+      - key: BREVO_API_KEY
+        fromService:
+          type: web
+          name: eyesofter-portal
+          envVarKey: BREVO_API_KEY
+      - key: CORREO_REMITENTE
+        fromService:
+          type: web
+          name: eyesofter-portal
+          envVarKey: CORREO_REMITENTE
       - key: CREAR_ESQUEMA           # las tablas las crea el portal; así no chocan al arrancar juntos
         value: "false"
       - key: URL_PORTAL

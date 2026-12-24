@@ -18,22 +18,23 @@ Límites leídos el 23/12/2026 en sus páginas oficiales:
 No borres nada en Railway hasta terminar el paso 5. Railway elimina la base 30 días después de que vence
 la prueba (alrededor del **18/01/2027**).
 
-1. Abre el servicio **eyesofterweb** → *Variables* → *RAW Editor* y copia todo a un archivo de texto en
-   tu computadora. Haz lo mismo con **eyesofterandroid**. No lo subas a GitHub ni lo mandes por chat.
-2. Si un valor sale oculto (*sealed*), Railway ya no lo enseña: hay que crear uno nuevo en su sitio de origen
-   (Brevo, Google, Firebase). La excepción es `EYESOFTER_CLAVE_DATOS`: sin la original no se leen los datos cifrados.
-3. Para la base, sigue la sección 2 de [`RESPALDO.md`](RESPALDO.md). Postgres tiene que estar encendido.
-   Si solo tenías las escuelas de prueba, puedes saltarte la base: el portal las vuelve a crear.
+Estas son las variables que hay en Railway (revisado el 23/12/2026) y a dónde van. Ninguna está oculta
+(*sealed*): cada una tiene su botón **Copy value** en *Variables*. No las subas a GitHub ni las mandes por chat.
 
-### Qué variables pasan
+| Variable | De qué servicio copiarla | En Render |
+|---|---|---|
+| `EYESOFTER_CLAVE_DATOS` | eyesofterweb | Se pega una vez; sirve para los dos servicios |
+| `ADMIN_CORREO`, `ADMIN_PASSWORD` | eyesofterweb | Se pegan |
+| `CUENTAS_PRUEBA_PASSWORD`, `DEMO_METANOIA_PASSWORD` | eyesofterweb | Se pegan |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | eyesofterweb | Se pegan |
+| `BREVO_API_KEY`, `CORREO_REMITENTE` | eyesofterweb | Se pegan una vez; sirven para los dos servicios |
+| `FIREBASE_SERVICE_ACCOUNT` | eyesofterandroid | Se pega completo, es un JSON largo |
+| `DATABASE_URL` | **No se copia**: es la de Neon (paso 2) | Se pega |
+| `JWT_SECRET` | No se copia | Render crea uno nuevo |
+| `URL_PORTAL`, `Eyesofter__UrlWeb`, `Eyesofter__UrlApi` | No se copian | Ya vienen con la dirección nueva |
 
-| Servicio en Railway | Van a Render tal cual, si existen |
-|---|---|
-| **eyesofterweb** (portal) | `EYESOFTER_CLAVE_DATOS`, `ADMIN_CORREO`, `ADMIN_PASSWORD`, `ADMIN_GLOBAL_CORREO`, `Eyesofter__Exigir2FAPersonal`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, `CORREO_REMITENTE`, `CUENTAS_PRUEBA_PASSWORD`, `CUENTAS_PRUEBA_CORREO`, `DEMO_METANOIA_PASSWORD`, `DEMO_METANOIA_CORREO`, `TWILIO_*`, `SMS_PREFIJO_PAIS` |
-| **eyesofterandroid** (servidor) | `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `EXIGIR_2FA_PERSONAL`, `GOOGLE_CLIENT_IDS`, `FIREBASE_SERVICE_ACCOUNT`, `BREVO_API_KEY`, `RESEND_API_KEY`, `CORREO_REMITENTE`, `TWILIO_*`, `SMS_PREFIJO_PAIS` |
-
-**No copies** estas, porque apuntan a Railway: `DATABASE_URL`, `DATABASE_PUBLIC_URL`, `PG*`, `POSTGRES_*`,
-`RAILWAY_*`, `PORT`, `URL_PORTAL`, `Eyesofter__UrlWeb`, `Eyesofter__UrlApi`.
+Para la base, sigue la sección 2 de [`RESPALDO.md`](RESPALDO.md). Postgres tiene que estar encendido.
+Si solo tenías las escuelas de prueba, puedes saltarte la base: el portal las vuelve a crear.
 
 ## 2. Crear la base en Neon
 
@@ -47,12 +48,11 @@ pg_restore --no-owner --no-privileges -d "<dirección de Neon>" eyesofter.dump
 
 ## 3. Crear los servicios en Render
 
-1. Entra con GitHub y da acceso a `eyesofterweb` y `eyesofterandroid`.
-2. *New → Blueprint*, elige `eyesofterweb` y la rama `render-neon`.
-3. Llena lo que pide: `DATABASE_URL` (la de Neon), `EYESOFTER_CLAVE_DATOS`, `ADMIN_CORREO`, `ADMIN_PASSWORD` y `JWT_SECRET`.
-4. *Deploy Blueprint*. El portal tarda más, porque también compila la versión web de la app.
-5. En cada servicio: *Environment → Add variable → Import from .env* para pegar las demás variables de la tabla.
-   `FIREBASE_SERVICE_ACCOUNT` es un JSON largo: agrégala aparte con *Add variable*.
+1. Abre este enlace, que ya trae el repositorio y la rama, y entra con GitHub:
+   <https://render.com/deploy?repo=https://github.com/mesudadedillo-jpg/eyesofterweb/tree/render-neon>
+2. Llena el formulario con las variables de la tabla del paso 1.
+3. Confirma el despliegue. El portal tarda más: compila también la versión web de la app y, la primera vez,
+   crea las tablas y los alumnos de prueba (de 2 a 4 minutos). No lo canceles.
 
 Si Render agrega letras al final de una dirección porque el nombre ya estaba ocupado, hay que corregirla en
 `render.yaml`, `PlatformConfig.kt`, `appsettings.json`, `CabecerasSeguridad.cs` y, en el escritorio, `AppConfig.java`.
