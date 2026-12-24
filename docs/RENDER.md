@@ -23,28 +23,23 @@ Estas son las variables que hay en Railway (revisado el 23/12/2026) y a dónde v
 
 | Variable | De qué servicio copiarla | En Render |
 |---|---|---|
-| `EYESOFTER_CLAVE_DATOS` | eyesofterweb | Se pega una vez; sirve para los dos servicios |
 | `ADMIN_CORREO`, `ADMIN_PASSWORD` | eyesofterweb | Se pegan |
 | `CUENTAS_PRUEBA_PASSWORD`, `DEMO_METANOIA_PASSWORD` | eyesofterweb | Se pegan |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | eyesofterweb | Se pegan |
 | `BREVO_API_KEY`, `CORREO_REMITENTE` | eyesofterweb | Se pegan una vez; sirven para los dos servicios |
 | `FIREBASE_SERVICE_ACCOUNT` | eyesofterandroid | Se pega completo, es un JSON largo |
 | `DATABASE_URL` | **No se copia**: es la de Neon (paso 2) | Se pega |
-| `JWT_SECRET` | No se copia | Render crea uno nuevo |
+| `EYESOFTER_CLAVE_DATOS`, `JWT_SECRET` | No se copian: la base empieza de cero | Render los crea |
 | `URL_PORTAL`, `Eyesofter__UrlWeb`, `Eyesofter__UrlApi` | No se copian | Ya vienen con la dirección nueva |
 
-Para la base, sigue la sección 2 de [`RESPALDO.md`](RESPALDO.md). Postgres tiene que estar encendido.
-Si solo tenías las escuelas de prueba, puedes saltarte la base: el portal las vuelve a crear.
+La base de Railway **no se copia**: solo tenía datos de prueba, y el portal los vuelve a crear.
+Cuando todo funcione, guarda en un gestor de contraseñas la `EYESOFTER_CLAVE_DATOS` que creó Render
+(servicio `eyesofter-portal` → *Environment*): sin ella no se leen los datos cifrados.
 
 ## 2. Crear la base en Neon
 
 1. Crea un proyecto con **Postgres 18** en la región *AWS US East 1 (N. Virginia)*.
 2. En *Connect*, apaga *Connection pooling* y copia la dirección. El host no debe decir `-pooler`.
-3. Si tienes un respaldo, restáuralo **antes** de crear los servicios:
-
-```bash
-pg_restore --no-owner --no-privileges -d "<dirección de Neon>" eyesofter.dump
-```
 
 ## 3. Crear los servicios en Render
 

@@ -18,8 +18,8 @@ services:
     envVars:
       - key: DATABASE_URL            # Neon, conexión directa (sin "-pooler")
         sync: false
-      - key: EYESOFTER_CLAVE_DATOS   # la MISMA de Railway: sin ella no se leen los datos cifrados
-        sync: false
+      - key: EYESOFTER_CLAVE_DATOS   # base nueva, llave nueva (32 bytes en Base64). No la cambies después: cifra los datos
+        generateValue: true
       - key: ADMIN_CORREO
         sync: false
       - key: ADMIN_PASSWORD
