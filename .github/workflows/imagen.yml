@@ -18,7 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construir la imagen
-        run: docker build -t eyesofter-portal .
+        run: |
+          docker build -t eyesofter-portal .
+          # El Dockerfile publica el portal aunque falle la app web: aquí sí se exige que esté.
+          docker run --rm --entrypoint test eyesofter-portal -f wwwroot/app-web/index.html
       - name: PostgreSQL 18 con TLS
         run: |
           docker network create red

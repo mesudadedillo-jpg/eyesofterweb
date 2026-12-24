@@ -13,6 +13,8 @@
 #   2. Si aun así falla, el portal se publica igual SIN /app-web (la página "Descarga la app"
 #      oculta el botón cuando no existe app-web/index.html). El aviso queda en el log del build.
 FROM eclipse-temurin:21-jdk AS appweb
+# Node 26, que Gradle descarga para Kotlin/Wasm, necesita libatomic y esta imagen no la trae.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /kmp
 COPY EyesofterApp/ ./
 RUN chmod +x gradlew \
